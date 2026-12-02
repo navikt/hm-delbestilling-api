@@ -14,11 +14,9 @@ import no.nav.hjelpemidler.delbestilling.config.isLocal
 import no.nav.hjelpemidler.delbestilling.delbestilling.anmodning.AnmodningService
 import no.nav.hjelpemidler.delbestilling.delbestilling.anmodning.Anmodningrapport
 import no.nav.hjelpemidler.delbestilling.infrastructure.geografi.Geografioppslag
-import no.nav.hjelpemidler.delbestilling.infrastructure.kafka.SOKNADSBEHANDLING_TOPIC
 import no.nav.hjelpemidler.delbestilling.infrastructure.metrics.Metrics
-import no.nav.hjelpemidler.delbestilling.infrastructure.oebs.OPPRETT_DELBESTILLING_EVENT_NAME
 import no.nav.hjelpemidler.delbestilling.infrastructure.oebs.Oebs
-import no.nav.hjelpemidler.delbestilling.infrastructure.oebs.byggOebsKafkaPayload
+import no.nav.hjelpemidler.delbestilling.infrastructure.oebs.leggTilOpprettDelbestilling
 import no.nav.hjelpemidler.delbestilling.infrastructure.pdl.Pdl
 import no.nav.hjelpemidler.delbestilling.infrastructure.pdl.PersonNotAccessibleInPdl
 import no.nav.hjelpemidler.delbestilling.infrastructure.pdl.PersonNotFoundInPdl
@@ -27,7 +25,6 @@ import no.nav.hjelpemidler.delbestilling.infrastructure.roller.Delbestiller
 import no.nav.hjelpemidler.delbestilling.infrastructure.slack.Slack
 import no.nav.hjelpemidler.domain.person.Fødselsnummer
 import java.time.LocalDateTime
-import java.util.UUID
 
 
 private val log = KotlinLogging.logger {}
@@ -230,14 +227,7 @@ class DelbestillingService(
 
             // Skriv Kafka-event til outbox atomisk med delbestillingen
             val ordre = oebs.byggOrdre(nyDelbestillingSak, Fødselsnummer(innsending.brukersFnr), bestillersNavn)
-            val eventId = UUID.randomUUID()
-            outboxDao.leggTil(
-                topic = SOKNADSBEHANDLING_TOPIC,
-                key = nyDelbestillingSak.saksnummer.toString(),
-                eventName = OPPRETT_DELBESTILLING_EVENT_NAME,
-                eventId = eventId,
-                payload = byggOebsKafkaPayload(eventId, ordre),
-            )
+            outboxDao.leggTilOpprettDelbestilling(ordre)
 
             nyDelbestillingSak
         }

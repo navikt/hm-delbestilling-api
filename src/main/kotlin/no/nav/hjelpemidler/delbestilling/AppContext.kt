@@ -9,6 +9,7 @@ import no.nav.hjelpemidler.delbestilling.config.DatabaseConfig
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingRegler
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingService
 import no.nav.hjelpemidler.delbestilling.delbestilling.EngangsjobbService
+import no.nav.hjelpemidler.delbestilling.delbestilling.republisering.RepubliseringService
 import no.nav.hjelpemidler.delbestilling.rapportering.klargjorte.KlargjorteDelbestillingerService
 import no.nav.hjelpemidler.delbestilling.delbestilling.anmodning.AnmodningService
 import no.nav.hjelpemidler.delbestilling.devtools.DevTools
@@ -116,6 +117,7 @@ class AppContext {
     )
     val delbestillingStatusService = DelbestillingStatusService(transactional, oebs, metrics, slack)
     val engangsjobbService = EngangsjobbService(transactional, oebs)
+    private val republiseringService = RepubliseringService(transactional, pdl, oebs)
 
     // Rapportering
     val aggregertAnmodningsRapport = AggregertAnmodningsRapport(transactional, clock, email)
@@ -142,6 +144,11 @@ class AppContext {
             navn = "epost-outbox-retention",
             jobb = { epostOutboxDispatcher.slettGamleSendteEposter() },
             beregnNesteKjøring = { clock -> LocalDateTime.now(clock).plusDays(1) },
+        )
+        jobbScheduler.schedulerGjentagendeJobb(
+            navn = "republiser-delbestillinger",
+            jobb = { republiseringService.republiser() },
+            beregnNesteKjøring = { clock -> LocalDateTime.now(clock).plusMinutes(5) },
         )
     }
 
