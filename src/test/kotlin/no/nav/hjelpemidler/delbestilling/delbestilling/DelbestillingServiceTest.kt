@@ -209,6 +209,20 @@ internal class DelbestillingServiceTest {
     }
 
     @Test
+    fun `XK-lageroppslag gir samme svar som ukjent utlån ved beskyttet eller ukjent person i PDL`() = runWithTestContext {
+        val rolle = delbestillerRolle()
+        for (pdlSvar in listOf(pdlClient::kode6, pdlClient::kode7, pdlClient::ikkeFunnet)) {
+            pdlSvar(FNR_INNBYGGER)
+
+            val resultat = delbestillingService.sjekkXKLager(
+                DEFAULT_HJM_HMSNR, DEFAULT_HJM_SERIENR, null, FNR_BESTILLER, rolle,
+            )
+
+            assertEquals(null, resultat, pdlSvar.name)
+        }
+    }
+
+    @Test
     fun `skal feile dersom PDL og OEBS sine kommunenr er ulike for bruker`() = runWithTestContext {
         oebsApiProxy.personinfo = listOf(OebsPersoninfo(KOMMUNENUMMER_BERGEN))
         pdlClient.person(FNR_INNBYGGER, kommunenummer = KOMMUNENUMMER_OSLO)

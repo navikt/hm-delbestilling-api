@@ -49,6 +49,17 @@ class OppslagServiceTest {
     }
 
     @Test
+    fun `deleoppslag gir samme svar som ukjent utlån ved beskyttet eller ukjent person i PDL`() = runWithTestContext {
+        for (pdlSvar in listOf(pdlClient::kode6, pdlClient::kode7, pdlClient::ikkeFunnet)) {
+            pdlSvar(FNR_INNBYGGER)
+
+            val resultat = oppslagService.slåOppDeler(DEFAULT_HJM_HMSNR, null, DEFAULT_HJM_SERIENR, FNR_BESTILLER, rolle)
+
+            assertEquals(ikkeFunnet, resultat, pdlSvar.name)
+        }
+    }
+
+    @Test
     fun `utlån uten kommunenummer i PDL skal ikke bekreftes`() = runWithTestContext {
         pdlClient.person(FNR_INNBYGGER, kommunenummer = null)
 
