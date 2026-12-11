@@ -8,6 +8,7 @@ import kotlinx.coroutines.cancel
 import no.nav.hjelpemidler.delbestilling.config.DatabaseConfig
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingRegler
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingService
+import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingTilgang
 import no.nav.hjelpemidler.delbestilling.delbestilling.EngangsjobbService
 import no.nav.hjelpemidler.delbestilling.delbestilling.republisering.RepubliseringService
 import no.nav.hjelpemidler.delbestilling.rapportering.klargjorte.KlargjorteDelbestillingerService
@@ -103,10 +104,12 @@ class AppContext {
 
     val anmodningService = AnmodningService(transactional, oebs, slack, email, grunndata)
     val klargjorteDelbestillingerService = KlargjorteDelbestillingerService(transactional, email, slack)
+    private val delbestillingRegler = DelbestillingRegler.forMiljø()
+    private val delbestillingTilgang = DelbestillingTilgang(pdl, oebs, delbestillingRegler)
     val delbestillingService =
-        DelbestillingService(transactional, pdl, oebs, geografioppslag, metrics, slack, anmodningService, DelbestillingRegler.forMiljø())
+        DelbestillingService(transactional, pdl, oebs, geografioppslag, metrics, slack, anmodningService, delbestillingRegler, delbestillingTilgang)
     val oppslagService = OppslagService(
-        pdl,
+        delbestillingTilgang,
         oebs,
         piloterService,
         finnHjelpemiddel,

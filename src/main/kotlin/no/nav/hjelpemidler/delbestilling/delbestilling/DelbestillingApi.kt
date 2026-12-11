@@ -14,7 +14,6 @@ import no.nav.hjelpemidler.delbestilling.infrastructure.CORRELATION_ID_HEADER
 import no.nav.hjelpemidler.delbestilling.infrastructure.security.delbestillerRolleKey
 import no.nav.hjelpemidler.delbestilling.infrastructure.security.tokenXUser
 import no.nav.hjelpemidler.delbestilling.infrastructure.slack.Slack
-import no.nav.hjelpemidler.delbestilling.oppslag.OppslagRequest
 import no.nav.hjelpemidler.delbestilling.oppslag.XkLagerRequest
 
 private val log = KotlinLogging.logger {}
@@ -54,18 +53,16 @@ fun Route.delbestillingApiAuthenticated(
     }
 
     post("/xk-lager") {
-        try {
-            val request = call.receive<XkLagerRequest>()
-            log.info { "/xk-lager request: $request" }
-            val xklager =
-                XKLagerResponse(delbestillingService.sjekkXKLager(request.hmsnr, request.serienr, request.brukernr))
-            log.info { "/xk-lager response: $xklager" }
-            call.respond(xklager)
-
-        } catch (e: Exception) {
-            log.error(e) { "Henting av XKLager feilet" }
-            call.respond(HttpStatusCode.InternalServerError)
-        }
+        val request = call.receive<XkLagerRequest>()
+        val xklager = delbestillingService.sjekkXKLager(
+            hmsnr = request.hmsnr,
+            serienr = request.serienr,
+            brukernr = request.brukernr,
+            bestillerFnr = call.tokenXUser().ident,
+            rolle = call.attributes[delbestillerRolleKey],
+        )
+        if (xklager == null) call.respond(HttpStatusCode.NotFound)
+        else call.respond(XKLagerResponse(xklager))
     }
 
     get("/delbestilling") {

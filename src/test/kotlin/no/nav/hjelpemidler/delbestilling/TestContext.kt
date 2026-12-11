@@ -4,6 +4,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingRegler
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingService
+import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingTilgang
 import no.nav.hjelpemidler.delbestilling.delbestilling.anmodning.AnmodningService
 import no.nav.hjelpemidler.delbestilling.rapportering.klargjorte.KlargjorteDelbestillingerService
 import no.nav.hjelpemidler.delbestilling.fakes.ElectorFake
@@ -94,6 +95,7 @@ class TestContext {
     // PDL
     val pdlClient = PdlClientFake()
     val pdl = Pdl(pdlClient)
+    private val delbestillingTilgang = DelbestillingTilgang(pdl, oebs, DelbestillingRegler.PROD)
 
     // Oppslag
     val piloterService = PiloterService()
@@ -104,7 +106,7 @@ class TestContext {
     val berikMedDagerSidenForrigeBatteribestilling by lazy { BerikMedDagerSidenForrigeBatteribestilling(transaction) }
     val oppslagService by lazy {
         OppslagService(
-            pdl,
+            delbestillingTilgang,
             oebs,
             piloterService,
             finnHjelpemiddel,
@@ -119,7 +121,7 @@ class TestContext {
     val anmodningService = AnmodningService(transaction, oebs, slack, email, grunndata)
     val klargjorteDelbestillingerService = KlargjorteDelbestillingerService(transaction, email, slack)
     val delbestillingService =
-        DelbestillingService(transaction, pdl, oebs, geografioppslag, metrics, slack, anmodningService, DelbestillingRegler.PROD)
+        DelbestillingService(transaction, pdl, oebs, geografioppslag, metrics, slack, anmodningService, DelbestillingRegler.PROD, delbestillingTilgang)
 
     // Status
     val delbestillingStatusService = DelbestillingStatusService(transaction, oebs, metrics, slack)

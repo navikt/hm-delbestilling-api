@@ -38,6 +38,7 @@ class DelbestillingService(
     private val slack: Slack,
     private val anmodningService: AnmodningService,
     private val regler: DelbestillingRegler,
+    private val tilgang: DelbestillingTilgang,
 ) {
     suspend fun opprettDelbestilling(
         request: DelbestillingRequest,
@@ -114,26 +115,11 @@ class DelbestillingService(
         delbestillerRolle: Delbestiller,
         bruker: Bruker,
     ): Utfall<Innsending> {
-        if (regler.sjekkBestillingTilSegSelv && bestillerFnr == bruker.fnr) {
-            log.info { "Bestiller prøver å bestille til seg selv" }
-            return Utfall.Feil(DelbestillingFeil.BESTILLE_TIL_SEG_SELV)
-        }
-
-        if (regler.sjekkKommunenrPdlOebs) {
-            val oebsBrukerinfo = oebs.hentPersoninfo(bruker.fnr)
-            if (oebsBrukerinfo.none { it.leveringKommune == bruker.kommunenr }) {
-                log.info { "Ulik leveringsadresse. OEBS: $oebsBrukerinfo, PDL: ${bruker.kommunenr}" }
-                return Utfall.Feil(DelbestillingFeil.ULIK_ADRESSE_PDL_OEBS)
-            }
-        }
-
-        // Sjekk om en av innsenders organisasjoner tilhører brukers kommune
         val innsendersRepresenterteOrganisasjon =
-            delbestillerRolle.representasjoner.find { it.kommunenummer == bruker.kommunenr }
-                ?: run {
-                    log.info { "Brukers kommunenr: ${bruker.kommunenr}, innsenders rolle: $delbestillerRolle" }
-                    return Utfall.Feil(DelbestillingFeil.ULIK_GEOGRAFISK_TILKNYTNING)
-                }
+            tilgang.finnRepresentasjon(bestillerFnr, delbestillerRolle, bruker.fnr, bruker.kommunenr).getOrElse { feil ->
+                log.info { "Bestiller har ikke tilgang til utlånet: $feil" }
+                return Utfall.Feil(feil)
+            }
 
         val bestillerType =
             if (delbestillerRolle.kommunaleAnsettelsesforhold.any { it.kommunenummer == bruker.kommunenr }) BestillerType.KOMMUNAL else BestillerType.IKKE_KOMMUNAL
@@ -323,10 +309,18 @@ class DelbestillingService(
         bestillerepostDao.hent(bestillerFnr)
     }
 
-    suspend fun sjekkXKLager(hmsnr: Hmsnr, serienr: Serienr?, brukernr: String?): Boolean {
-        val brukersFnr =
-            hentInnbyggersFnr(hmsnr, serienr, brukernr) ?: error("Fant ikke fnr for hmsnr=$hmsnr, serienr=$serienr")
-        val kommunenummer = pdl.hentKommunenummer(brukersFnr)
+    suspend fun sjekkXKLager(
+        hmsnr: Hmsnr,
+        serienr: Serienr?,
+        brukernr: String?,
+        bestillerFnr: String,
+        rolle: Delbestiller,
+    ): Boolean? {
+        val innbyggersFnr = hentInnbyggersFnr(hmsnr, serienr, brukernr) ?: run {
+            log.info { "Ingen utlån funnet i OeBS ved XK-lageroppslag" }
+            return null
+        }
+        val kommunenummer = tilgang.hentKommunenummerHvisTilgang(bestillerFnr, rolle, innbyggersFnr) ?: return null
         return harXKLager(kommunenummer)
     }
 
@@ -378,7 +372,7 @@ private data class Bruker(
     val lagerEnhet: Lager,
 )
 
-private sealed interface Utfall<out T> {
+internal sealed interface Utfall<out T> {
     data class Ok<T>(val verdi: T) : Utfall<T>
     data class Feil(val feil: DelbestillingFeil) : Utfall<Nothing>
 }
