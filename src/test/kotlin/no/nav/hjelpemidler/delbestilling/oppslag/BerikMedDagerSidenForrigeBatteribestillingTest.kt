@@ -2,6 +2,8 @@ package no.nav.hjelpemidler.delbestilling.oppslag
 
 import no.nav.hjelpemidler.delbestilling.fakes.GrunndataTestHmsnr
 import no.nav.hjelpemidler.delbestilling.testdata.DEFAULT_HJM_SERIENR
+import no.nav.hjelpemidler.delbestilling.testdata.FNR_BESTILLER
+import no.nav.hjelpemidler.delbestilling.testdata.delbestillerRolle
 import no.nav.hjelpemidler.delbestilling.testdata.delbestillingMedBatteri
 import no.nav.hjelpemidler.delbestilling.testdata.fixtures.gittDelbestilling
 import no.nav.hjelpemidler.delbestilling.runWithTestContext
@@ -39,7 +41,9 @@ class BerikMedDagerSidenForrigeBatteribestillingTest {
         gittDelbestilling(delbestillingMedBatteri(), dagerSidenOpprettelse = 10)
         gittDelbestilling(delbestillingMedBatteri(), dagerSidenOpprettelse = 25)
 
-        val resultat = oppslagService.slåOppHjelpemiddelMedSerienr(GrunndataTestHmsnr.HAR_BATTERI, DEFAULT_HJM_SERIENR)
+        val resultat = oppslagService.slåOppDeler(
+            GrunndataTestHmsnr.HAR_BATTERI, null, DEFAULT_HJM_SERIENR, FNR_BESTILLER, delbestillerRolle(),
+        )
         assertTrue(resultat is OppslagResult.Suksess)
 
         assertTrue(resultat.resultat.hjelpemiddel.harBatteri())

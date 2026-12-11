@@ -10,11 +10,12 @@ import no.nav.hjelpemidler.delbestilling.runWithTestContext
 import no.nav.hjelpemidler.delbestilling.testdata.Kommunenummer.ASKER
 import no.nav.hjelpemidler.delbestilling.testdata.DEFAULT_BRUKERNRSTYRT_HJM_FNR
 import no.nav.hjelpemidler.delbestilling.testdata.DEFAULT_BRUKERNRSTYRT_HJM_HMSNR
+import no.nav.hjelpemidler.delbestilling.testdata.DEFAULT_HJM_HMSNR
+import no.nav.hjelpemidler.delbestilling.testdata.DEFAULT_HJM_SERIENR
 import no.nav.hjelpemidler.delbestilling.testdata.FNR_BESTILLER
 import no.nav.hjelpemidler.delbestilling.testdata.FNR_INNBYGGER
 import no.nav.hjelpemidler.delbestilling.testdata.KOMMUNENUMMER_BERGEN
 import no.nav.hjelpemidler.delbestilling.testdata.KOMMUNENUMMER_OSLO
-import no.nav.hjelpemidler.delbestilling.testdata.delbestillerRolle
 import no.nav.hjelpemidler.delbestilling.testdata.delLinje
 import no.nav.hjelpemidler.delbestilling.testdata.delbestillerRolle
 import no.nav.hjelpemidler.delbestilling.testdata.delbestillingRequest
@@ -187,6 +188,38 @@ internal class DelbestillingServiceTest {
         )
 
         assertEquals(DEFAULT_BRUKERNRSTYRT_HJM_FNR, fnr)
+    }
+
+    @Test
+    fun `XK-lager returneres bare når bestilleren har tilgang til utlånet`() = runWithTestContext {
+        val rolle = delbestillerRolle()
+        val utenTilgang = rolle.copy(representasjoner = emptyList())
+
+        assertEquals(harXKLager(KOMMUNENUMMER_OSLO), delbestillingService.sjekkXKLager(
+            DEFAULT_HJM_HMSNR, DEFAULT_HJM_SERIENR, null, FNR_BESTILLER, rolle,
+        ))
+        assertEquals(null, delbestillingService.sjekkXKLager(
+            DEFAULT_HJM_HMSNR, DEFAULT_HJM_SERIENR, null, FNR_BESTILLER, utenTilgang,
+        ))
+
+        oebsApiProxy.utlånMedSerienr = null
+        assertEquals(null, delbestillingService.sjekkXKLager(
+            DEFAULT_HJM_HMSNR, DEFAULT_HJM_SERIENR, null, FNR_BESTILLER, rolle,
+        ))
+    }
+
+    @Test
+    fun `XK-lageroppslag gir samme svar som ukjent utlån ved beskyttet eller ukjent person i PDL`() = runWithTestContext {
+        val rolle = delbestillerRolle()
+        for (pdlSvar in listOf(pdlClient::kode6, pdlClient::kode7, pdlClient::ikkeFunnet)) {
+            pdlSvar(FNR_INNBYGGER)
+
+            val resultat = delbestillingService.sjekkXKLager(
+                DEFAULT_HJM_HMSNR, DEFAULT_HJM_SERIENR, null, FNR_BESTILLER, rolle,
+            )
+
+            assertEquals(null, resultat, pdlSvar.name)
+        }
     }
 
     @Test

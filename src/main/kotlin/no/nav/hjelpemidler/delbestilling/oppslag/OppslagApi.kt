@@ -10,6 +10,8 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import no.nav.hjelpemidler.delbestilling.delbestilling.requireDelOppslagRequest
 import no.nav.hjelpemidler.delbestilling.delbestilling.requireHmsnr
+import no.nav.hjelpemidler.delbestilling.infrastructure.security.delbestillerRolleKey
+import no.nav.hjelpemidler.delbestilling.infrastructure.security.tokenXUser
 import no.nav.hjelpemidler.delbestilling.oppslag.legacy.DEFAULT_MAKS_ANTALL
 import no.nav.hjelpemidler.logging.teamInfo
 
@@ -23,8 +25,13 @@ fun Route.oppslagApi(
         val request = call.receive<OppslagDelerRequest>()
         log.info { "Slår opp deler for hmsnr=$hmsnr" }
         log.teamInfo { "/hjelpemidler/$hmsnr/deler request: $request" }
-        when (val result =
-            oppslagService.slåOppDeler(hmsnr = hmsnr, brukernr = request.brukernr, serienr = request.serienr)) {
+        when (val result = oppslagService.slåOppDeler(
+            hmsnr = hmsnr,
+            brukernr = request.brukernr,
+            serienr = request.serienr,
+            bestillerFnr = call.tokenXUser().ident,
+            rolle = call.attributes[delbestillerRolleKey],
+        )) {
             is OppslagResult.Suksess -> call.respond(result.resultat)
             is OppslagResult.Feil -> {
                 log.info { "Oppslag feilet: ${result.feil}" }
