@@ -1,11 +1,11 @@
 package no.nav.hjelpemidler.delbestilling.oppslag
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.CancellationException
 import no.nav.hjelpemidler.delbestilling.common.Hmsnr
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.Grunndata
 import no.nav.hjelpemidler.delbestilling.oppslag.legacy.data.hmsnr2Hjm
 import no.nav.hjelpemidler.delbestilling.oppslag.legacy.data.hmsnrTilDel
-import java.util.UUID
 
 private val log = KotlinLogging.logger {}
 
@@ -14,20 +14,17 @@ class FinnDel(
     private val grunndata: Grunndata,
 ) {
 
-    suspend operator fun invoke(request: DelOppslagRequest): FinnDelResultat = when (request) {
-        is DelOppslagRequest.MedHmsnr -> medHmsnr(request)
-        is DelOppslagRequest.MedLevArtNr -> medLevArtNr(request)
+    suspend operator fun invoke(request: DelOppslagRequest, krevGrunndata: Boolean = false): FinnDelResultat = when (request) {
+        is DelOppslagRequest.MedHmsnr -> medHmsnr(request, krevGrunndata)
+        is DelOppslagRequest.MedLevArtNr -> medLevArtNr(request, krevGrunndata)
     }
 
-    private suspend fun medHmsnr(request: DelOppslagRequest.MedHmsnr): FinnDelResultat {
+    private suspend fun medHmsnr(request: DelOppslagRequest.MedHmsnr, krevGrunndata: Boolean): FinnDelResultat {
         val hmsnr = request.hmsnr
         log.info { "Henter delinfo for hmsnr $hmsnr" }
 
-        val produkt = try {
+        val produkt = medFallback(krevGrunndata, null, "Klarte ikke å sjekke $hmsnr i grunndata") {
             grunndata.hentProdukt(hmsnr)
-        } catch (e: Exception) {
-            log.info(e) { "Klarte ikke å sjekke $hmsnr i grunndata" }
-            null
         }
 
         if (produkt != null) {
@@ -45,22 +42,21 @@ class FinnDel(
         return FinnDelResultat.IkkeFunnet
     }
 
-    private suspend fun medLevArtNr(request: DelOppslagRequest.MedLevArtNr): FinnDelResultat {
+    private suspend fun medLevArtNr(request: DelOppslagRequest.MedLevArtNr, krevGrunndata: Boolean): FinnDelResultat {
         val levArtNr = request.levArtNr
         val hjelpemiddelHmsnr = request.hjelpemiddelHmsnr
         log.info { "Henter delinfo for levArtNr $levArtNr" }
 
-        val leverandørId = hentLeverandørId(hjelpemiddelHmsnr)
+        val leverandørId = medFallback(krevGrunndata, null, "Klarte ikke å hente leverandør for hjelpemiddel $hjelpemiddelHmsnr fra grunndata") {
+            grunndata.hentProdukt(hjelpemiddelHmsnr)?.leverandørId
+        }
         if (leverandørId == null) {
             log.info { "Fant ikke leverandør for hjelpemiddel hmsnr=$hjelpemiddelHmsnr, kan ikke slå opp levArtNr=$levArtNr" }
             return FinnDelResultat.IkkeFunnet
         }
 
-        val treff = try {
+        val treff = medFallback(krevGrunndata, emptyList(), "Klarte ikke å søke etter levArtNr $levArtNr i grunndata") {
             grunndata.hentProdukterMedLevArtNr(levArtNr, leverandørId)
-        } catch (e: Exception) {
-            log.info(e) { "Klarte ikke å søke etter levArtNr $levArtNr i grunndata" }
-            emptyList()
         }
 
         val produkt = treff.singleOrNull()
@@ -78,11 +74,12 @@ class FinnDel(
         return FinnDelResultat.Funnet(produkt.tilDel())
     }
 
-    private suspend fun hentLeverandørId(hjelpemiddelHmsnr: Hmsnr): UUID? = try {
-        grunndata.hentProdukt(hjelpemiddelHmsnr)?.leverandørId
+    private inline fun <T> medFallback(krevGrunndata: Boolean, fallback: T, melding: String, oppslag: () -> T): T = try {
+        oppslag()
     } catch (e: Exception) {
-        log.info(e) { "Klarte ikke å hente leverandør for hjelpemiddel $hjelpemiddelHmsnr fra grunndata" }
-        null
+        if (krevGrunndata || e is CancellationException) throw e
+        log.info(e) { melding }
+        fallback
     }
 }
 

@@ -32,6 +32,7 @@ enum class DelbestillingFeil {
     ULIK_ADRESSE_PDL_OEBS,
     FOR_MANGE_BESTILLINGER_SISTE_24_TIMER,
     LAGERENHET_IKKE_FUNNET,
+    MANGLER_BATTERIKURS,
 }
 
 enum class BestillerType {

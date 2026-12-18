@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import no.nav.hjelpemidler.delbestilling.config.DatabaseConfig
+import no.nav.hjelpemidler.delbestilling.delbestilling.Batterikurskontroll
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingRegler
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingService
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingTilgang
@@ -19,6 +20,7 @@ import no.nav.hjelpemidler.delbestilling.infrastructure.email.GraphClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.epostoutbox.EpostOutboxDispatcher
 import no.nav.hjelpemidler.delbestilling.infrastructure.geografi.Geografioppslag
 import no.nav.hjelpemidler.delbestilling.infrastructure.geografi.OppslagClient
+import no.nav.hjelpemidler.delbestilling.infrastructure.godkjenningskurs.GodkjenningskursClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.Grunndata
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.GrunndataClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.kafka.Kafka
@@ -88,6 +90,7 @@ class AppContext {
     private val epostOutboxDispatcher = EpostOutboxDispatcher(transactional, email, slack)
     private val pdl = Pdl(PdlClient(texasClient))
     private val rollerClient = RollerClient(TokendingsServiceBuilder.buildTokendingsService())
+    private val godkjenningskursClient by lazy { GodkjenningskursClient(texasClient) }
 
 
     // Eksponert for custom plugin
@@ -97,6 +100,11 @@ class AppContext {
     private val piloterService = PiloterService()
     private val finnHjelpemiddel = FinnHjelpemiddel(grunndata, metrics)
     private val finnDel = FinnDel(grunndata)
+    val batterikurskontroll = Batterikurskontroll(
+        slåOppDel = { finnDel(it, krevGrunndata = true) },
+        harBatterikurs = { godkjenningskursClient.harBatterikurs(it) },
+        klokke = clock,
+    )
     private val finnDelerTilHjelpemiddel = FinnDelerTilHjelpemiddel(grunndata, slack, metrics)
     private val berikMedLagerstatus = BerikMedLagerstatus(oebs, metrics)
     private val berikMedDagerSidenForrigeBatteribestilling =

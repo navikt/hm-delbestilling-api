@@ -1,15 +1,13 @@
 package no.nav.hjelpemidler.delbestilling.delbestilling
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.ktor.http.ContentType.Application.Pdf
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
-import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
-import no.nav.hjelpemidler.database.transaction
+import kotlinx.coroutines.CancellationException
 import no.nav.hjelpemidler.delbestilling.infrastructure.CORRELATION_ID_HEADER
 import no.nav.hjelpemidler.delbestilling.infrastructure.security.delbestillerRolleKey
 import no.nav.hjelpemidler.delbestilling.infrastructure.security.tokenXUser
@@ -21,14 +19,19 @@ private val log = KotlinLogging.logger {}
 fun Route.delbestillingApiAuthenticated(
     delbestillingService: DelbestillingService,
     slack: Slack,
+    batterikurskontroll: Batterikurskontroll,
 ) {
     post("/delbestilling") {
         try {
             val request = call.receive<DelbestillingRequest>()
-            val delbestillerFnr = call.tokenXUser().ident
+            val delbestiller = call.tokenXUser()
             val delbestillerRolle = call.attributes[delbestillerRolleKey]
 
-            val resultat = delbestillingService.opprettDelbestilling(request, delbestillerFnr, delbestillerRolle)
+            val resultat = if (batterikurskontroll.manglerBatterikurs(request.delbestilling, delbestiller.tokenString)) {
+                DelbestillingResultat(request.delbestilling.id, feil = DelbestillingFeil.MANGLER_BATTERIKURS)
+            } else {
+                delbestillingService.opprettDelbestilling(request, delbestiller.ident, delbestillerRolle)
+            }
 
             log.info { "opprettDelbestilling resultat: saksnummer=${resultat.saksnummer}, feil=${resultat.feil}" }
 
@@ -39,12 +42,15 @@ fun Route.delbestillingApiAuthenticated(
                 DelbestillingFeil.BESTILLE_TIL_SEG_SELV -> HttpStatusCode.Forbidden
                 DelbestillingFeil.ULIK_GEOGRAFISK_TILKNYTNING -> HttpStatusCode.Forbidden
                 DelbestillingFeil.ULIK_ADRESSE_PDL_OEBS -> HttpStatusCode.Forbidden
-                DelbestillingFeil.FOR_MANGE_BESTILLINGER_SISTE_24_TIMER -> HttpStatusCode.Forbidden
+                DelbestillingFeil.FOR_MANGE_BESTILLINGER_SISTE_24_TIMER,
+                DelbestillingFeil.MANGLER_BATTERIKURS -> HttpStatusCode.Forbidden
                 DelbestillingFeil.LAGERENHET_IKKE_FUNNET -> HttpStatusCode.NotFound
                 null -> HttpStatusCode.Created
             }
 
             call.respond(statusKode, resultat)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             log.error(e) { "Innsending av bestilling feilet" }
             slack.varsleOmInnsendingFeilet(call.request.headers[CORRELATION_ID_HEADER] ?: "UKJENT")

@@ -29,6 +29,9 @@ object AppConfig {
     val ROLLER_API_URL by EnvironmentVariable
     val ROLLER_API_SCOPE by EnvironmentVariable
 
+    val GODKJENNINGSKURS_API_URL by EnvironmentVariable
+    val GODKJENNINGSKURS_API_SCOPE by EnvironmentVariable
+
     // Oppslag
     val OPPSLAG_API_URL by EnvironmentVariable
 

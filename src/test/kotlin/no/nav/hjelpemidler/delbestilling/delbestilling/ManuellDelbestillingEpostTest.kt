@@ -44,6 +44,7 @@ class ManuellDelbestillingEpostTest {
                 html.contains("2 stk.")
         )
         assertTrue(html.contains("tekniker@nav.no") && html.contains("Brukes i serviceoppdrag"))
+        assertTrue(html.contains("sjekk også at teknikeren har registrert gjennomført batterikurs"))
         assertFalse(html.contains("Fødselsnummer"))
         assertFalse(html.contains("Folkeregistrert adresse"))
         assertFalse(html.contains("Hjelpemiddelbruker"))

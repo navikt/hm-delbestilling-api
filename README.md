@@ -1,5 +1,11 @@
 # hm-delbestilling-api
 
+## Krav til batterikurs
+
+Fra 1. januar 2027 (norsk tid) sjekker API-et ved innsending om teknikeren har registrert batterikurs (kurs-ID 9). API-et bruker TokenX til å hente teknikerens kurs fra `GET /formidler` i `hm-godkjenningskurs`. Deler vi ikke kan identifisere, kan fortsatt gå til manuell behandling. Hvis delen er et batteri, sjekker saksbehandler at kurset er registrert.
+
+Deploy `hm-godkjenningskurs` med den nye tilgangsregelen før `hm-delbestilling-api`.
+
 ## Testing i dev
 
 ### Kalle endepunkt manuelt
