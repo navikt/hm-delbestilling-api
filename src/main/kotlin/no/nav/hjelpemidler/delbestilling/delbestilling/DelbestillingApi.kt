@@ -1,13 +1,15 @@
 package no.nav.hjelpemidler.delbestilling.delbestilling
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import io.ktor.http.ContentType.Application.Pdf
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
-import kotlinx.coroutines.CancellationException
+import no.nav.hjelpemidler.database.transaction
 import no.nav.hjelpemidler.delbestilling.infrastructure.CORRELATION_ID_HEADER
 import no.nav.hjelpemidler.delbestilling.infrastructure.security.delbestillerRolleKey
 import no.nav.hjelpemidler.delbestilling.infrastructure.security.tokenXUser
@@ -49,8 +51,6 @@ fun Route.delbestillingApiAuthenticated(
             }
 
             call.respond(statusKode, resultat)
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
             log.error(e) { "Innsending av bestilling feilet" }
             slack.varsleOmInnsendingFeilet(call.request.headers[CORRELATION_ID_HEADER] ?: "UKJENT")
