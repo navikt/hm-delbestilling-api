@@ -43,8 +43,10 @@ import no.nav.hjelpemidler.delbestilling.infrastructure.roller.RollerClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.slack.Slack
 import no.nav.hjelpemidler.delbestilling.oppslag.BerikMedDagerSidenForrigeBatteribestilling
 import no.nav.hjelpemidler.delbestilling.oppslag.BerikMedLagerstatus
+import no.nav.hjelpemidler.delbestilling.oppslag.DelOppslagRequest
 import no.nav.hjelpemidler.delbestilling.oppslag.FinnDelerTilHjelpemiddel
 import no.nav.hjelpemidler.delbestilling.oppslag.FinnDel
+import no.nav.hjelpemidler.delbestilling.oppslag.FinnDelResultat
 import no.nav.hjelpemidler.delbestilling.oppslag.FinnHjelpemiddel
 import no.nav.hjelpemidler.delbestilling.oppslag.OppslagService
 import no.nav.hjelpemidler.delbestilling.oppslag.PiloterService
@@ -102,6 +104,9 @@ class AppContext {
     private val finnDel = FinnDel(grunndata)
     val batterikurskontroll = Batterikurskontroll(
         harBatterikurs = { godkjenningskursClient.harBatterikurs(it) },
+        kategoriFraOppslag = { hmsnr, hjelpemiddelHmsnr ->
+            (finnDel(DelOppslagRequest.MedHmsnr(hmsnr, hjelpemiddelHmsnr)) as? FinnDelResultat.Funnet)?.del?.kategori
+        },
         klokke = clock,
     )
     private val finnDelerTilHjelpemiddel = FinnDelerTilHjelpemiddel(grunndata, slack, metrics)
