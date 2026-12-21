@@ -10,6 +10,7 @@ import no.nav.hjelpemidler.delbestilling.oppslag.DelOppslagRequest
 import no.nav.hjelpemidler.delbestilling.oppslag.OppslagDelerRequest
 import no.nav.hjelpemidler.delbestilling.oppslag.OppslagRequest
 import no.nav.hjelpemidler.delbestilling.oppslag.XkLagerRequest
+import java.time.Clock
 
 fun validateOppslagRequest(req: OppslagRequest) = listOf(
     validateHmsnr(req.hmsnr),
@@ -25,10 +26,10 @@ fun validateXkLagerRequest(req: XkLagerRequest) = listOf(
     validateSerienrEllerBrukernr(req.serienr, req.brukernr),
 ).flatten()
 
-fun validateDelbestillingRequest(req: DelbestillingRequest): List<String> = listOf(
+fun validateDelbestillingRequest(req: DelbestillingRequest, klokke: Clock = Clock.systemUTC()): List<String> = listOf(
     validateHmsnr(req.delbestilling.hmsnr),
     validateSerienrEllerBrukernr(req.delbestilling.serienr, req.delbestilling.brukernr),
-    validateOpplæringBatteri(req.delbestilling),
+    validateOpplæringBatteri(req.delbestilling, klokke),
     listOfNotNull(
         if (req.delbestilling.deler.isEmpty() && req.delbestilling.ukjenteDeler.isEmpty()) "Delbestillingen må inneholde minst én dellinje" else null
     ),
@@ -95,8 +96,9 @@ fun validateSerienrEllerBrukernr(serienr: Serienr?, brukernr: String?): List<Str
     }
 }
 
-fun validateOpplæringBatteri(delbestilling: Delbestilling) = listOfNotNull(
-    if (delbestilling.harBatteri() && delbestilling.harOpplæringPåBatteri != true) {
+// Fra 1. januar 2027 erstattes bekreftelsen av Batterikurskontroll.
+fun validateOpplæringBatteri(delbestilling: Delbestilling, klokke: Clock = Clock.systemUTC()) = listOfNotNull(
+    if (!batterikursKreves(klokke) && delbestilling.harBatteri() && delbestilling.harOpplæringPåBatteri != true) {
         "Tekniker må bekrefte opplæring i bytting av batteriene"
     } else null
 )
