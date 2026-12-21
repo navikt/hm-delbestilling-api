@@ -90,7 +90,7 @@ class AppContext {
     private val epostOutboxDispatcher = EpostOutboxDispatcher(transactional, email, slack)
     private val pdl = Pdl(PdlClient(texasClient))
     private val rollerClient = RollerClient(TokendingsServiceBuilder.buildTokendingsService())
-    private val godkjenningskursClient by lazy { GodkjenningskursClient(texasClient) }
+    private val godkjenningskursClient = GodkjenningskursClient(texasClient)
 
 
     // Eksponert for custom plugin
@@ -101,7 +101,6 @@ class AppContext {
     private val finnHjelpemiddel = FinnHjelpemiddel(grunndata, metrics)
     private val finnDel = FinnDel(grunndata)
     val batterikurskontroll = Batterikurskontroll(
-        slåOppDel = { finnDel(it, krevGrunndata = true) },
         harBatterikurs = { godkjenningskursClient.harBatterikurs(it) },
         klokke = clock,
     )
