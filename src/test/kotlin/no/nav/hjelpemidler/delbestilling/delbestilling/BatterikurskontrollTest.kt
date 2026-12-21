@@ -96,7 +96,7 @@ class BatterikurskontrollTest {
     fun `slår ikke opp deler fra lokal liste i grunndata`() = runBlocking {
         val kontroll = Batterikurskontroll(
             harBatterikurs = { error("Skal ikke slå opp kurset") },
-            kategoriFraGrunndata = { error("Skal ikke slå opp i grunndata") },
+            kategoriFraGrunndata = { kotlin.test.fail("Skal ikke slå opp i grunndata") },
             klokke = klokke(fraNyttår),
         )
 
