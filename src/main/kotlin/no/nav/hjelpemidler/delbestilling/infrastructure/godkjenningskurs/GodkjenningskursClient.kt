@@ -15,8 +15,8 @@ class GodkjenningskursClient(
     apiScope: String = AppConfig.GODKJENNINGSKURS_API_SCOPE,
     private val client: HttpClient = defaultHttpClient(tokenSetProvider = texas.tokenX(apiScope)),
     private val baseUrl: String = AppConfig.GODKJENNINGSKURS_API_URL,
-) {
-    suspend fun harBatterikurs(token: String): Boolean {
+) : GodkjenningskursClientInterface {
+    override suspend fun harBatterikurs(token: String): Boolean {
         val kurs = client.get("$baseUrl/formidler") {
             onBehalfOf(token)
             navCorrelationId()

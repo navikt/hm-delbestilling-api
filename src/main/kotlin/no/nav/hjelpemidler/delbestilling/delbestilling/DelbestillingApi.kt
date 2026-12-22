@@ -21,7 +21,6 @@ private val log = KotlinLogging.logger {}
 fun Route.delbestillingApiAuthenticated(
     delbestillingService: DelbestillingService,
     slack: Slack,
-    batterikurskontroll: Batterikurskontroll,
 ) {
     post("/delbestilling") {
         try {
@@ -29,11 +28,12 @@ fun Route.delbestillingApiAuthenticated(
             val delbestiller = call.tokenXUser()
             val delbestillerRolle = call.attributes[delbestillerRolleKey]
 
-            val resultat = if (batterikurskontroll.manglerBatterikurs(request.delbestilling, delbestiller.tokenString)) {
-                DelbestillingResultat(request.delbestilling.id, feil = DelbestillingFeil.MANGLER_BATTERIKURS)
-            } else {
-                delbestillingService.opprettDelbestilling(request, delbestiller.ident, delbestillerRolle)
-            }
+            val resultat = delbestillingService.opprettDelbestilling(
+                request,
+                delbestiller.ident,
+                delbestillerRolle,
+                delbestiller.tokenString,
+            )
 
             log.info { "opprettDelbestilling resultat: saksnummer=${resultat.saksnummer}, feil=${resultat.feil}" }
 
@@ -47,6 +47,7 @@ fun Route.delbestillingApiAuthenticated(
                 DelbestillingFeil.FOR_MANGE_BESTILLINGER_SISTE_24_TIMER,
                 DelbestillingFeil.MANGLER_BATTERIKURS -> HttpStatusCode.Forbidden
                 DelbestillingFeil.LAGERENHET_IKKE_FUNNET -> HttpStatusCode.NotFound
+                DelbestillingFeil.UGYLDIG_DEL -> HttpStatusCode.BadRequest
                 null -> HttpStatusCode.Created
             }
 

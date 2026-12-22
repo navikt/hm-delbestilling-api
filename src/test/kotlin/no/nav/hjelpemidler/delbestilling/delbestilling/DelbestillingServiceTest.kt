@@ -26,7 +26,13 @@ import no.nav.hjelpemidler.delbestilling.testdata.fixtures.hentDelerUtenDekning
 import no.nav.hjelpemidler.delbestilling.testdata.fixtures.hentAntallOutboxRader
 import no.nav.hjelpemidler.delbestilling.testdata.fixtures.opprettDelbestilling
 import no.nav.hjelpemidler.delbestilling.testdata.fixtures.opprettDelbestillingMedDel
+import no.nav.hjelpemidler.delbestilling.fakes.GrunndataTestHmsnr
 import org.junit.jupiter.api.Test
+import no.nav.hjelpemidler.delbestilling.testdata.fixtures.TOKEN_BESTILLER
+import kotlin.test.assertNull
+import kotlin.test.assertFailsWith
+import java.time.LocalDate
+import io.mockk.verify
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -257,6 +263,7 @@ internal class DelbestillingServiceTest {
     @Test
     fun `skal lagre anmodningsbehov ved ny delbestilling`() = runWithTestContext {
         val hmsnr = "111111"
+        grunndataClient.leggTilDel(hmsnr)
         oebslager.set(hmsnr, antall = 2, minmax = false)
 
         opprettDelbestillingMedDel(hmsnr = hmsnr, antall = 3)
@@ -274,6 +281,7 @@ internal class DelbestillingServiceTest {
     @Test
     fun `skal ikke lagre anmodningsbehov dersom del er på minmax`() = runWithTestContext {
         val hmsnr = "111111"
+        grunndataClient.leggTilDel(hmsnr)
         oebslager.set(hmsnr, antall = 2, minmax = true)
 
         opprettDelbestillingMedDel(hmsnr = hmsnr, antall = 7)
@@ -286,6 +294,7 @@ internal class DelbestillingServiceTest {
     @Test
     fun `skal ikke lage anmodningsbehov ved når det er dekning på lager`() = runWithTestContext {
         val hmsnr = "111111"
+        grunndataClient.leggTilDel(hmsnr)
         oebslager.set(hmsnr, antall = 20, minmax = false)
 
         opprettDelbestillingMedDel(hmsnr = hmsnr, antall = 3)
@@ -302,6 +311,7 @@ internal class DelbestillingServiceTest {
     @Test
     fun `skal ikke lage anmodningsbehov ved etterfylling`() = runWithTestContext {
         val hmsnr = "111111"
+        grunndataClient.leggTilDel(hmsnr)
         oebslager.set(hmsnr, antall = 2, minmax = false)
 
         opprettDelbestillingMedDel(hmsnr = hmsnr, antall = 3)
@@ -325,6 +335,8 @@ internal class DelbestillingServiceTest {
     fun `skal summere anmodningsbehov`() = runWithTestContext {
         val hmsnr1 = "111111"
         val hmsnr2 = "222222"
+        grunndataClient.leggTilDel(hmsnr1)
+        grunndataClient.leggTilDel(hmsnr2)
         oebslager.set(hmsnr1, antall = 2, minmax = false)
         oebslager.set(hmsnr2, antall = 2, minmax = false)
 
@@ -352,4 +364,95 @@ internal class DelbestillingServiceTest {
             assertEquals(-(2 - 2 - 2), find { it.hmsnr == hmsnr2 }!!.antall)
         }
     }
+
+    @Test
+    fun `avviser bestilling med del som ikke finnes i grunndata eller manuell liste`() = runWithTestContext {
+        val resultat = opprettDelbestillingMedDel(hmsnr = "999999")
+
+        assertEquals(DelbestillingFeil.UGYLDIG_DEL, resultat.feil)
+        assertEquals(0, hentDelbestillinger().size)
+        verify { slack.varsleOmUgyldigeDeler(resultat.id, setOf("999999")) }
+    }
+
+    @Test
+    fun `avviser bestilling med hjelpemiddel fra grunndata som del`() = runWithTestContext {
+        val resultat = opprettDelbestillingMedDel(hmsnr = GrunndataTestHmsnr.KUN_GRUNNDATA_DELER)
+
+        assertEquals(DelbestillingFeil.UGYLDIG_DEL, resultat.feil)
+        assertEquals(0, hentDelbestillinger().size)
+    }
+
+    @Test
+    fun `avviser bestilling med hjelpemiddel fra manuell liste som del`() = runWithTestContext {
+        val resultat = opprettDelbestillingMedDel(hmsnr = "003051")
+
+        assertEquals(DelbestillingFeil.UGYLDIG_DEL, resultat.feil)
+        assertEquals(0, hentDelbestillinger().size)
+    }
+
+    @Test
+    fun `godtar del som kun finnes i manuell liste`() = runWithTestContext {
+        val resultat = opprettDelbestillingMedDel(hmsnr = HMSNR_BATTERI_MANUELL_LISTE)
+
+        assertNull(resultat.feil)
+    }
+
+    @Test
+    fun `feiler når grunndata er nede`() = runWithTestContext {
+        grunndataClient.nede = true
+
+        assertFailsWith<IllegalStateException> { opprettDelbestilling() }
+        assertEquals(0, hentDelbestillinger().size)
+    }
+
+    @Test
+    fun `krever batterikurs fra nyttår når grunndata sier batteri selv om klienten oppgir annen kategori`() = runWithTestContext {
+        clock.set(KURSPLIKT_FRA)
+        grunndataClient.leggTilDel("111111", artikkelnavn = "Batteri 12V")
+        godkjenningskursClient.harBatterikurs = false
+
+        val resultat = opprettDelbestilling(
+            delbestillingRequest(deler = listOf(delLinje(hmsnr = "111111", kategori = "Dekk")))
+        )
+
+        assertEquals(DelbestillingFeil.MANGLER_BATTERIKURS, resultat.feil)
+        assertEquals(listOf(TOKEN_BESTILLER), godkjenningskursClient.oppslag)
+        assertEquals(0, hentDelbestillinger().size)
+    }
+
+    @Test
+    fun `krever batterikurs fra nyttår for batteri fra manuell liste`() = runWithTestContext {
+        clock.set(KURSPLIKT_FRA)
+        godkjenningskursClient.harBatterikurs = false
+
+        val resultat = opprettDelbestilling(
+            delbestillingRequest(deler = listOf(delLinje(hmsnr = HMSNR_BATTERI_MANUELL_LISTE, kategori = "Dekk")))
+        )
+
+        assertEquals(DelbestillingFeil.MANGLER_BATTERIKURS, resultat.feil)
+    }
+
+    @Test
+    fun `godtar batteribestilling fra nyttår når tekniker har batterikurs`() = runWithTestContext {
+        clock.set(KURSPLIKT_FRA)
+
+        val resultat = opprettDelbestillingMedDel(hmsnr = HMSNR_BATTERI_MANUELL_LISTE)
+
+        assertNull(resultat.feil)
+        assertEquals(listOf(TOKEN_BESTILLER), godkjenningskursClient.oppslag)
+    }
+
+    @Test
+    fun `sjekker ikke batterikurs før nyttår`() = runWithTestContext {
+        clock.set(KURSPLIKT_FRA.minusDays(1))
+        godkjenningskursClient.harBatterikurs = false
+
+        val resultat = opprettDelbestillingMedDel(hmsnr = HMSNR_BATTERI_MANUELL_LISTE)
+
+        assertNull(resultat.feil)
+        assertTrue(godkjenningskursClient.oppslag.isEmpty())
+    }
 }
+
+private const val HMSNR_BATTERI_MANUELL_LISTE = "022005"
+private val KURSPLIKT_FRA = LocalDate.of(2027, 1, 1)

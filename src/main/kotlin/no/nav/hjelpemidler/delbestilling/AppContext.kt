@@ -11,6 +11,7 @@ import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingRegler
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingService
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingTilgang
 import no.nav.hjelpemidler.delbestilling.delbestilling.EngangsjobbService
+import no.nav.hjelpemidler.delbestilling.delbestilling.FinnBestilteDeler
 import no.nav.hjelpemidler.delbestilling.delbestilling.republisering.RepubliseringService
 import no.nav.hjelpemidler.delbestilling.rapportering.klargjorte.KlargjorteDelbestillingerService
 import no.nav.hjelpemidler.delbestilling.delbestilling.anmodning.AnmodningService
@@ -48,7 +49,6 @@ import no.nav.hjelpemidler.delbestilling.oppslag.FinnDel
 import no.nav.hjelpemidler.delbestilling.oppslag.FinnHjelpemiddel
 import no.nav.hjelpemidler.delbestilling.oppslag.OppslagService
 import no.nav.hjelpemidler.delbestilling.oppslag.PiloterService
-import no.nav.hjelpemidler.delbestilling.oppslag.tilDel
 import no.nav.hjelpemidler.delbestilling.ordrestatus.DelbestillingStatusService
 import no.nav.hjelpemidler.delbestilling.rapportering.JobbScheduler
 import no.nav.hjelpemidler.delbestilling.rapportering.AggregertAnmodningsRapport
@@ -101,11 +101,8 @@ class AppContext {
     private val piloterService = PiloterService()
     private val finnHjelpemiddel = FinnHjelpemiddel(grunndata, metrics)
     private val finnDel = FinnDel(grunndata)
-    val batterikurskontroll = Batterikurskontroll(
-        harBatterikurs = { godkjenningskursClient.harBatterikurs(it) },
-        kategoriFraGrunndata = { grunndata.hentProdukt(it)?.tilDel()?.kategori },
-        klokke = clock,
-    )
+    private val finnBestilteDeler = FinnBestilteDeler(grunndata, slack)
+    private val batterikurskontroll = Batterikurskontroll(godkjenningskursClient, clock)
     private val finnDelerTilHjelpemiddel = FinnDelerTilHjelpemiddel(grunndata, slack, metrics)
     private val berikMedLagerstatus = BerikMedLagerstatus(oebs, metrics)
     private val berikMedDagerSidenForrigeBatteribestilling =
@@ -116,7 +113,7 @@ class AppContext {
     private val delbestillingRegler = DelbestillingRegler.forMiljø()
     private val delbestillingTilgang = DelbestillingTilgang(pdl, oebs, delbestillingRegler)
     val delbestillingService =
-        DelbestillingService(transactional, pdl, oebs, geografioppslag, metrics, slack, anmodningService, delbestillingRegler, delbestillingTilgang)
+        DelbestillingService(transactional, pdl, oebs, geografioppslag, metrics, slack, anmodningService, delbestillingRegler, delbestillingTilgang, finnBestilteDeler, batterikurskontroll)
     val oppslagService = OppslagService(
         delbestillingTilgang,
         oebs,

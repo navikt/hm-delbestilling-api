@@ -17,6 +17,12 @@ class Grunndata(private val client: GrunndataClientInterface) {
         return produkt
     }
 
+    suspend fun hentProdukter(hmsnrs: Set<Hmsnr>): List<Produkt> {
+        if (hmsnrs.isEmpty()) return emptyList()
+        log.info { "Henter produkter $hmsnrs fra grunndata" }
+        return client.hentProdukter(hmsnrs).produkter.mapNotNull { it.toDomain() }
+    }
+
     suspend fun hentProdukterMedLevArtNr(levArtNr: String, leverandørId: UUID): List<Produkt> {
         log.info { "Henter produkter med levArtNr $levArtNr og leverandørId $leverandørId fra grunndata" }
         return client.hentProdukterMedLevArtNr(levArtNr, leverandørId).produkter.mapNotNull { it.toDomain() }

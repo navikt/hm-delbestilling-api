@@ -37,8 +37,10 @@ fun validateDelbestillingRequest(req: DelbestillingRequest, klokke: Clock = Cloc
     validateUkjenteDeler(req.delbestilling.ukjenteDeler, req.delbestilling.epostTekniker),
 ).flatten()
 
-fun validateDeler(deler: List<DelLinje>) = deler.mapNotNull { del ->
-    if (del.antall < 1) "Kan ikke ha antall < 1. Fant antall=${del.antall} for hmsnr ${del.del.hmsnr}" else null
+fun validateDeler(deler: List<DelLinje>) = deler.flatMap { del ->
+    listOfNotNull(
+        if (del.antall < 1) "Kan ikke ha antall < 1. Fant antall=${del.antall} for hmsnr ${del.del.hmsnr}" else null,
+    ) + validateHmsnr(del.del.hmsnr)
 }
 
 fun validateUkjenteDeler(ukjenteDeler: List<DellinjeUkjentDel>, epostTekniker: String?): List<String> {

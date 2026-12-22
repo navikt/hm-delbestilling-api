@@ -2,12 +2,15 @@ package no.nav.hjelpemidler.delbestilling
 
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import no.nav.hjelpemidler.delbestilling.delbestilling.Batterikurskontroll
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingRegler
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingService
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingTilgang
+import no.nav.hjelpemidler.delbestilling.delbestilling.FinnBestilteDeler
 import no.nav.hjelpemidler.delbestilling.delbestilling.anmodning.AnmodningService
 import no.nav.hjelpemidler.delbestilling.rapportering.klargjorte.KlargjorteDelbestillingerService
 import no.nav.hjelpemidler.delbestilling.fakes.ElectorFake
+import no.nav.hjelpemidler.delbestilling.fakes.GodkjenningskursClientFake
 import no.nav.hjelpemidler.delbestilling.fakes.GraphClientFake
 import no.nav.hjelpemidler.delbestilling.fakes.GrunndataClientFake
 import no.nav.hjelpemidler.delbestilling.fakes.LocalHostFake
@@ -76,6 +79,7 @@ class TestContext {
     // Grunndata
     val grunndataClient = GrunndataClientFake()
     val grunndata = Grunndata(grunndataClient)
+    val godkjenningskursClient = GodkjenningskursClientFake()
 
     // Norg
     val norgClient = NorgClientFake()
@@ -120,8 +124,10 @@ class TestContext {
     // Delbestilling
     val anmodningService = AnmodningService(transaction, oebs, slack, email, grunndata)
     val klargjorteDelbestillingerService = KlargjorteDelbestillingerService(transaction, email, slack)
+    val finnBestilteDeler = FinnBestilteDeler(grunndata, slack)
+    val batterikurskontroll = Batterikurskontroll(godkjenningskursClient, clock)
     val delbestillingService =
-        DelbestillingService(transaction, pdl, oebs, geografioppslag, metrics, slack, anmodningService, DelbestillingRegler.PROD, delbestillingTilgang)
+        DelbestillingService(transaction, pdl, oebs, geografioppslag, metrics, slack, anmodningService, DelbestillingRegler.PROD, delbestillingTilgang, finnBestilteDeler, batterikurskontroll)
 
     // Status
     val delbestillingStatusService = DelbestillingStatusService(transaction, oebs, metrics, slack)

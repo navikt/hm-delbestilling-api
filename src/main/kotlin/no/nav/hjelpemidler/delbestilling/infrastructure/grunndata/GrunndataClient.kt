@@ -8,12 +8,14 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import no.nav.hjelpemidler.delbestilling.common.Hmsnr
 import no.nav.hjelpemidler.delbestilling.config.AppConfig
 import no.nav.hjelpemidler.delbestilling.infrastructure.defaultHttpClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.alleDelerSomKanBestillesQuery
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.alleHjelpemiddelMedIdEllerSeriesIdQuery
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.compatibleWithQuery
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.hmsArtNrQuery
+import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.hmsArtNrerQuery
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.levArtNrQuery
 import no.nav.hjelpemidler.delbestilling.infrastructure.navCorrelationId
 import java.util.UUID
@@ -38,6 +40,10 @@ class GrunndataClient(
 
     override suspend fun hentProdukt(hmsnr: String): ProduktResponse {
         return executeQuery(hmsArtNrQuery(hmsnr))
+    }
+
+    override suspend fun hentProdukter(hmsnrs: Set<Hmsnr>): ProduktResponse {
+        return executeQuery(hmsArtNrerQuery(hmsnrs))
     }
 
     override suspend fun hentProdukterMedLevArtNr(levArtNr: String, leverandørId: UUID): ProduktResponse {

@@ -39,11 +39,14 @@ class DelbestillingService(
     private val anmodningService: AnmodningService,
     private val regler: DelbestillingRegler,
     private val tilgang: DelbestillingTilgang,
+    private val finnBestilteDeler: FinnBestilteDeler,
+    private val batterikurskontroll: Batterikurskontroll,
 ) {
     suspend fun opprettDelbestilling(
         request: DelbestillingRequest,
         bestillerFnr: String,
         delbestillerRolle: Delbestiller,
+        token: String,
     ): DelbestillingResultat {
         val delbestilling = request.delbestilling
         val id = delbestilling.id
@@ -55,6 +58,15 @@ class DelbestillingService(
 
         validerDelbestillingRate(bestillerFnr, hmsnr, serienr, brukernr)?.let { feil ->
             return DelbestillingResultat(id, feil = feil)
+        }
+
+        val bestilteDeler = finnBestilteDeler(delbestilling).getOrElse { feil ->
+            return DelbestillingResultat(id, feil = feil)
+        }
+
+        if (batterikurskontroll.manglerBatterikurs(delbestilling, bestilteDeler, token)) {
+            log.info { "Delbestilling $id avvist: bestiller mangler batterikurs" }
+            return DelbestillingResultat(id, feil = DelbestillingFeil.MANGLER_BATTERIKURS)
         }
 
         val bruker = hentBruker(delbestilling).getOrElse { feil ->

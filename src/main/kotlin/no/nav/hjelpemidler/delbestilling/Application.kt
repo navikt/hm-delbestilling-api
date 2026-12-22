@@ -54,7 +54,7 @@ fun Application.setupRoutes(ctx: AppContext) {
         route("/api") {
             authenticate(TokenXAuthenticator.name) {
                 medDelbestillerRolle(ctx.roller)
-                delbestillingApiAuthenticated(ctx.delbestillingService, ctx.slack, ctx.batterikurskontroll)
+                delbestillingApiAuthenticated(ctx.delbestillingService, ctx.slack)
                 oppslagApi(ctx.oppslagService)
             }
 

@@ -1,10 +1,10 @@
 package no.nav.hjelpemidler.delbestilling.delbestilling
 
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import no.nav.hjelpemidler.delbestilling.fakes.GodkjenningskursClientFake
+import no.nav.hjelpemidler.delbestilling.oppslag.Del
 import no.nav.hjelpemidler.delbestilling.testdata.delbestilling
 import no.nav.hjelpemidler.delbestilling.testdata.delbestillingMedBatteri
-import no.nav.hjelpemidler.delbestilling.testdata.delLinje
-import no.nav.hjelpemidler.delbestilling.testdata.dellinjeUkjentDel
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -15,104 +15,56 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class BatterikurskontrollTest {
+    private val godkjenningskurs = GodkjenningskursClientFake().apply { harBatterikurs = false }
     private val fraNyttår = "2026-12-31T23:00:00Z"
 
     @Test
-    fun `krever ikke registrert kurs før nyttår norsk tid`() = runBlocking {
-        val kontroll = Batterikurskontroll(
-            harBatterikurs = { error("Skal ikke slå opp kurset") },
-            kategoriFraGrunndata = { error("Skal ikke slå opp i grunndata") },
-            klokke = klokke("2026-12-31T22:59:59Z"),
-        )
+    fun `krever ikke kurs før nyttår norsk tid`() = runTest {
+        val kontroll = kontroll("2026-12-31T22:59:59Z")
 
-        assertFalse(kontroll.manglerBatterikurs(delbestillingMedBatteri(), "token"))
+        assertFalse(kontroll.manglerBatterikurs(delbestillingMedBatteri(), emptyList(), "token"))
+        assertTrue(godkjenningskurs.oppslag.isEmpty())
     }
 
     @Test
-    fun `krever registrert kurs fra midnatt norsk tid`() = runBlocking {
-        for (harKurs in listOf(false, true)) {
-            val kontroll = Batterikurskontroll(
-                harBatterikurs = { token ->
-                    assertEquals("teknikerens token", token)
-                    harKurs
-                },
-                kategoriFraGrunndata = { error("Skal ikke slå opp i grunndata") },
-                klokke = klokke(fraNyttår),
-            )
-
-            assertEquals(!harKurs, kontroll.manglerBatterikurs(delbestillingMedBatteri(), "teknikerens token"))
-        }
+    fun `mangler kurs fra midnatt norsk tid`() = runTest {
+        assertTrue(kontroll(fraNyttår).manglerBatterikurs(delbestillingMedBatteri(), emptyList(), "teknikerens token"))
+        assertEquals(listOf("teknikerens token"), godkjenningskurs.oppslag)
     }
 
     @Test
-    fun `slår ikke opp kurs når bestillingen ikke har kjente batterier`() = runBlocking {
-        val kontroll = Batterikurskontroll(
-            harBatterikurs = { error("Skal ikke slå opp kurset") },
-            kategoriFraGrunndata = { error("Skal ikke slå opp i grunndata") },
-            klokke = klokke(fraNyttår),
-        )
+    fun `mangler ikke kurs når tekniker har kurset`() = runTest {
+        godkjenningskurs.harBatterikurs = true
 
-        assertFalse(kontroll.manglerBatterikurs(delbestilling(ukjenteDeler = listOf(dellinjeUkjentDel())), "token"))
+        assertFalse(kontroll(fraNyttår).manglerBatterikurs(delbestillingMedBatteri(), emptyList(), "token"))
     }
 
     @Test
-    fun `teknisk feil ved kursoppslag gir ikke svar om at kurset mangler`() {
-        val kontroll = Batterikurskontroll(
-            harBatterikurs = { error("Kurstjenesten er utilgjengelig") },
-            kategoriFraGrunndata = { error("Skal ikke slå opp i grunndata") },
-            klokke = klokke(fraNyttår),
-        )
+    fun `krever kurs når oppslaget sier batteri selv om klienten oppgir annen kategori`() = runTest {
+        val bestilteDeler = listOf(del(kategori = "Batteri"))
+
+        assertTrue(kontroll(fraNyttår).manglerBatterikurs(delbestilling(), bestilteDeler, "token"))
+    }
+
+    @Test
+    fun `slår ikke opp kurs når bestillingen ikke har batterier`() = runTest {
+        val bestilteDeler = listOf(del(kategori = "Dekk"))
+
+        assertFalse(kontroll(fraNyttår).manglerBatterikurs(delbestilling(), bestilteDeler, "token"))
+        assertTrue(godkjenningskurs.oppslag.isEmpty())
+    }
+
+    @Test
+    fun `feil ved kursoppslag kastes videre`() = runTest {
+        godkjenningskurs.nede = true
 
         assertFailsWith<IllegalStateException> {
-            runBlocking { kontroll.manglerBatterikurs(delbestillingMedBatteri(), "token") }
+            kontroll(fraNyttår).manglerBatterikurs(delbestillingMedBatteri(), emptyList(), "token")
         }
     }
 
-    @Test
-    fun `krever kurs når batteri fra lokal liste er sendt inn med annen kategori`() = runBlocking {
-        val kontroll = Batterikurskontroll(
-            harBatterikurs = { false },
-            kategoriFraGrunndata = { error("Skal ikke slå opp i grunndata") },
-            klokke = klokke(fraNyttår),
-        )
-        val bestilling = delbestilling(deler = listOf(delLinje(), delLinje(hmsnr = "022005", kategori = "Annet")))
+    private fun kontroll(tidspunkt: String) =
+        Batterikurskontroll(godkjenningskurs, Clock.fixed(Instant.parse(tidspunkt), ZoneOffset.UTC))
 
-        assertTrue(kontroll.manglerBatterikurs(bestilling, "token"))
-    }
-
-    @Test
-    fun `krever kurs når batteri fra grunndata er sendt inn med annen kategori`() = runBlocking {
-        val kontroll = Batterikurskontroll(
-            harBatterikurs = { false },
-            kategoriFraGrunndata = { hmsnr -> if (hmsnr == "999001") "Batteri" else "Dekk" },
-            klokke = klokke(fraNyttår),
-        )
-        val bestilling = delbestilling(deler = listOf(delLinje(hmsnr = "999002"), delLinje(hmsnr = "999001", kategori = "Annet")))
-
-        assertTrue(kontroll.manglerBatterikurs(bestilling, "token"))
-    }
-
-    @Test
-    fun `slår ikke opp deler fra lokal liste i grunndata`() = runBlocking {
-        val kontroll = Batterikurskontroll(
-            harBatterikurs = { error("Skal ikke slå opp kurset") },
-            kategoriFraGrunndata = { kotlin.test.fail("Skal ikke slå opp i grunndata") },
-            klokke = klokke(fraNyttår),
-        )
-
-        assertFalse(kontroll.manglerBatterikurs(delbestilling(), "token"))
-    }
-
-    @Test
-    fun `bruker kategorien fra bestillingen når grunndata ikke svarer`() = runBlocking {
-        val kontroll = Batterikurskontroll(
-            harBatterikurs = { error("Skal ikke slå opp kurset") },
-            kategoriFraGrunndata = { error("Grunndata er nede") },
-            klokke = klokke(fraNyttår),
-        )
-
-        assertFalse(kontroll.manglerBatterikurs(delbestilling(deler = listOf(delLinje(hmsnr = "999001"))), "token"))
-    }
-
-    private fun klokke(tidspunkt: String): Clock = Clock.fixed(Instant.parse(tidspunkt), ZoneOffset.UTC)
+    private fun del(kategori: String) = Del(hmsnr = "123456", navn = "$kategori 123456", kategori = kategori, maksAntall = 1)
 }

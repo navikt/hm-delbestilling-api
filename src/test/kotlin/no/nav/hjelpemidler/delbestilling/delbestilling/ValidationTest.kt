@@ -24,6 +24,15 @@ internal class ValidationTest {
     }
 
     @Test
+    fun `skal validere hmsnr for deler`() {
+        assertEquals(emptyList(), validateDeler(listOf(delLinje(hmsnr = "123456"))))
+        assertEquals(
+            listOf("Hmsnr skal kun bestå av tall"),
+            validateDeler(listOf(delLinje(hmsnr = "12345\""))),
+        )
+    }
+
+    @Test
     fun `skal kreve enten serienr eller brukernr, ikke begge eller ingen`() {
         assertEquals(
             listOf("Brukernr eller serienr må være satt"),
