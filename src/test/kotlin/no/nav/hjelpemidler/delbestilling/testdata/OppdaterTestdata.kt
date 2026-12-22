@@ -4,6 +4,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import no.nav.hjelpemidler.delbestilling.common.Kilde
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.Grunndata
+import no.nav.hjelpemidler.delbestilling.infrastructure.defaultHttpClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.GrunndataClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.jsonMapper
 import no.nav.hjelpemidler.delbestilling.oppslag.FinnDelerResultat
@@ -142,7 +143,7 @@ private fun finnUbrukteDeler() {
     ubrukteDeler.forEach { println(it) }
 }
 
-private fun client() = GrunndataClient(baseUrl = "https://finnhjelpemiddel.nav.no")
+private fun client() = GrunndataClient(defaultHttpClient(), baseUrl = "https://finnhjelpemiddel.nav.no")
 
 
 
