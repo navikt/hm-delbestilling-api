@@ -58,7 +58,6 @@ import no.nav.hjelpemidler.delbestilling.rapportering.Rapportering
 import no.nav.hjelpemidler.http.openid.IdentityProvider
 import no.nav.hjelpemidler.http.openid.TexasClient
 import no.nav.hjelpemidler.http.openid.TokenSetProvider
-import no.nav.tms.token.support.tokendings.exchange.TokendingsServiceBuilder
 import java.time.Clock
 import java.time.LocalDateTime
 import java.util.concurrent.Executors
@@ -95,7 +94,7 @@ class AppContext {
     private val outboxDispatcher = OutboxDispatcher(transactional, kafka, slack, clock)
     private val epostOutboxDispatcher = EpostOutboxDispatcher(transactional, email, slack)
     private val pdl = Pdl(PdlClient(defaultHttpClient(tokenSetProvider = entraIdAppToken(AppConfig.PDL_API_SCOPE))))
-    private val rollerClient = RollerClient(TokendingsServiceBuilder.buildTokendingsService(), defaultHttpClient())
+    private val rollerClient = RollerClient(defaultHttpClient(tokenSetProvider = texasClient.tokenX(AppConfig.ROLLER_API_SCOPE)))
     private val godkjenningskursClient = GodkjenningskursClient(defaultHttpClient(tokenSetProvider = texasClient.tokenX(AppConfig.GODKJENNINGSKURS_API_SCOPE)))
 
 
