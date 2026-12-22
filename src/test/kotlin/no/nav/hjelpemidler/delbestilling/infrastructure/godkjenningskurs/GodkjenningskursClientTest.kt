@@ -2,12 +2,12 @@ package no.nav.hjelpemidler.delbestilling.infrastructure.godkjenningskurs
 
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.plugins.ServerResponseException
+import io.ktor.client.plugins.ClientRequestException
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
-import no.nav.hjelpemidler.http.createHttpClient
+import no.nav.hjelpemidler.delbestilling.infrastructure.defaultHttpClient
 import no.nav.hjelpemidler.http.openid.IdentityProvider
 import no.nav.hjelpemidler.http.openid.Texas
 import no.nav.hjelpemidler.http.openid.TokenSet
@@ -24,13 +24,18 @@ class GodkjenningskursClientTest {
     }
 
     @Test
-    fun `utilgjengelig kurstjeneste gir teknisk feil`() {
-        assertFailsWith<ServerResponseException> {
-            runBlocking { sjekk("[]", HttpStatusCode.ServiceUnavailable) }
+    fun `prøver på nytt når kurstjenesten svarer med serverfeil`() = runBlocking {
+        assertEquals(true, sjekk("""[{"id":9}]""", HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK))
+    }
+
+    @Test
+    fun `feilsvar fra kurstjenesten gir teknisk feil`() {
+        assertFailsWith<ClientRequestException> {
+            runBlocking { sjekk("[]", HttpStatusCode.Forbidden) }
         }
     }
 
-    private suspend fun sjekk(body: String, status: HttpStatusCode = HttpStatusCode.OK): Boolean {
+    private suspend fun sjekk(body: String, vararg statuser: HttpStatusCode = arrayOf(HttpStatusCode.OK)): Boolean {
         val veksletToken = "vekslet"
         val texas = object : Texas {
             override suspend fun exchange(identityProvider: IdentityProvider, target: String, userToken: String): TokenSet {
@@ -43,14 +48,15 @@ class GodkjenningskursClientTest {
             override suspend fun token(identityProvider: IdentityProvider, target: String) = error("Uventet systemtoken")
             override suspend fun introspection(identityProvider: IdentityProvider, token: String) = error("Uventet introspeksjon")
         }
+        val svar = statuser.iterator()
         val engine = MockEngine { request ->
             assertEquals("/formidler", request.url.encodedPath)
             assertEquals("Bearer $veksletToken", request.headers[HttpHeaders.Authorization])
-            respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+            respond(body, svar.next(), headersOf(HttpHeaders.ContentType, "application/json"))
         }
-        return createHttpClient(engine) { expectSuccess = true }.use { client ->
-            GodkjenningskursClient(texas, client, "http://kurs.test", "test:teamdigihot:hm-godkjenningskurs")
-                .harBatterikurs("brukertoken")
+        val scope = "test:teamdigihot:hm-godkjenningskurs"
+        return defaultHttpClient(engine, texas.tokenX(scope)).use { client ->
+            GodkjenningskursClient(texas, scope, client, "http://kurs.test").harBatterikurs("brukertoken")
         }
     }
 }
