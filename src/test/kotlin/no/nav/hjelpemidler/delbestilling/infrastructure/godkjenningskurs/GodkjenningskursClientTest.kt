@@ -6,7 +6,7 @@ import io.ktor.client.plugins.ClientRequestException
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import no.nav.hjelpemidler.delbestilling.infrastructure.defaultHttpClient
 import no.nav.hjelpemidler.http.openid.IdentityProvider
 import no.nav.hjelpemidler.http.openid.Texas
@@ -17,22 +17,20 @@ import kotlin.test.assertFailsWith
 
 class GodkjenningskursClientTest {
     @Test
-    fun `sjekker registrert batterikurs med vekslet TokenX-token`() = runBlocking {
+    fun `sjekker registrert batterikurs med vekslet TokenX-token`() = runTest {
         assertEquals(true, sjekk("""[{"id":9,"title":"Batteri","kilde":"kunnskapsbanken"}]"""))
         assertEquals(false, sjekk("""[{"id":4,"title":"Bestilling","kilde":"kunnskapsbanken"}]"""))
         assertEquals(false, sjekk("[]"))
     }
 
     @Test
-    fun `prøver på nytt når kurstjenesten svarer med serverfeil`() = runBlocking {
+    fun `prøver på nytt når kurstjenesten svarer med serverfeil`() = runTest {
         assertEquals(true, sjekk("""[{"id":9}]""", HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK))
     }
 
     @Test
-    fun `feilsvar fra kurstjenesten gir teknisk feil`() {
-        assertFailsWith<ClientRequestException> {
-            runBlocking { sjekk("[]", HttpStatusCode.Forbidden) }
-        }
+    fun `feilsvar fra kurstjenesten gir teknisk feil`() = runTest {
+        assertFailsWith<ClientRequestException> { sjekk("[]", HttpStatusCode.Forbidden) }
     }
 
     private suspend fun sjekk(body: String, vararg statuser: HttpStatusCode = arrayOf(HttpStatusCode.OK)): Boolean {

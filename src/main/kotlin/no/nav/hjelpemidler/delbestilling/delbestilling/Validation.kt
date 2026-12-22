@@ -98,7 +98,7 @@ fun validateSerienrEllerBrukernr(serienr: Serienr?, brukernr: String?): List<Str
     }
 }
 
-// Fra 1. januar 2027 erstattes bekreftelsen av Batterikurskontroll.
+// TODO: Fjernes etter 2027-01-01. Fra da erstattes bekreftelsen av Batterikurskontroll.
 fun validateOpplæringBatteri(delbestilling: Delbestilling, klokke: Clock = Clock.systemUTC()) = listOfNotNull(
     if (!batterikursKreves(klokke) && delbestilling.harBatteri() && delbestilling.harOpplæringPåBatteri != true) {
         "Tekniker må bekrefte opplæring i bytting av batteriene"

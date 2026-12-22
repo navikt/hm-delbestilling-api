@@ -7,6 +7,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
 
+// TODO: Fjernes etter 2027-01-01 sammen med validateOpplæringBatteri, da kreves kurset alltid.
 private val KURSPLIKT_FRA = LocalDate.of(2027, 1, 1)
 private val NORSK_TIDSSONE = ZoneId.of("Europe/Oslo")
 
