@@ -94,8 +94,10 @@ class FinnDelerTilHjelpemiddel(
     }
 
     private fun sjekkBatteri(deler: List<Del>) {
-        // For sjekk av hvilke deler som inneholder "batteri" i navnet, for å se om vi må utvide batteri-sjekk
-        val håndterteBatterikategorier = setOf("batteri", "batterikabel", "batterilader", "batterideksel", "batteripakke", "batteriboks")
+        // Varsler om nye kategorier som inneholder "batteri", slik at vi kan vurdere om de er faktiske batterier
+        // (og skal inn i erBatteri()) eller ikke. Kategorier som er vurdert som ikke-batterier legges her for å stoppe varslingen.
+        // "batteri" er med fordi den allerede håndteres av erBatteri().
+        val håndterteBatterikategorier = setOf("batteri", "batterikabel", "batterilader", "batterideksel", "batteripakke", "batteriboks", "batterirem", "batterikasse", "batterilås", "batteribrakett")
 
         val delerMedBatteriIKategori = deler
             .filter { del ->
