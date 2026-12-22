@@ -1,26 +1,19 @@
 package no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries
 
-import tools.jackson.databind.JsonNode
 import no.nav.hjelpemidler.delbestilling.common.Hmsnr
 import no.nav.hjelpemidler.delbestilling.infrastructure.jsonMapper
+import tools.jackson.databind.JsonNode
 
-fun hmsArtNrQuery(hmsnr: Hmsnr): JsonNode {
-    return jsonMapper.readTree(
-        """
-        {
-            "query": {
-                "bool": {
-                    "must": [
-                        {
-                            "match": {
-                                "hmsArtNr": "$hmsnr"
-                            }
-                        }
-                    ]
-                }
-            },
-            "size": "1"
-        }
-    """.trimIndent()
+// Bygges som objekt og ikke som tekst, slik at hmsnr fra klienten ikke kan endre spørringen.
+fun hmsArtNrQuery(hmsnr: Hmsnr): JsonNode = jsonMapper.valueToTree(
+    mapOf(
+        "query" to mapOf(
+            "bool" to mapOf(
+                "must" to listOf(
+                    mapOf("match" to mapOf("hmsArtNr" to hmsnr)),
+                )
+            )
+        ),
+        "size" to 1,
     )
-}
+)
