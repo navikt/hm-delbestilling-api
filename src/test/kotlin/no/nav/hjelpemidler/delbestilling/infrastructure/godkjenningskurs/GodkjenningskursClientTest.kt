@@ -54,7 +54,7 @@ class GodkjenningskursClientTest {
         }
         val scope = "test:teamdigihot:hm-godkjenningskurs"
         return defaultHttpClient(engine, texas.tokenX(scope)).use { client ->
-            GodkjenningskursClient(texas, scope, client, "http://kurs.test").harBatterikurs("brukertoken")
+            GodkjenningskursClient(client, "http://kurs.test").harBatterikurs("brukertoken")
         }
     }
 }

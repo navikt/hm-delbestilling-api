@@ -10,7 +10,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.nav.hjelpemidler.delbestilling.common.Hmsnr
 import no.nav.hjelpemidler.delbestilling.config.AppConfig
-import no.nav.hjelpemidler.delbestilling.infrastructure.defaultHttpClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.alleDelerSomKanBestillesQuery
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.alleHjelpemiddelMedIdEllerSeriesIdQuery
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.compatibleWithQuery
@@ -21,7 +20,7 @@ import no.nav.hjelpemidler.delbestilling.infrastructure.navCorrelationId
 import java.util.UUID
 
 class GrunndataClient(
-    private val client: HttpClient = defaultHttpClient(),
+    private val client: HttpClient,
     baseUrl: String = AppConfig.GRUNNDATA_API_URL,
 ) : GrunndataClientInterface {
 

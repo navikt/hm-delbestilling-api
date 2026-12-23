@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import no.nav.hjelpemidler.delbestilling.config.AppConfig
 import no.nav.hjelpemidler.delbestilling.config.DatabaseConfig
 import no.nav.hjelpemidler.delbestilling.delbestilling.Batterikurskontroll
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingRegler
@@ -16,6 +17,7 @@ import no.nav.hjelpemidler.delbestilling.delbestilling.republisering.Republiseri
 import no.nav.hjelpemidler.delbestilling.rapportering.klargjorte.KlargjorteDelbestillingerService
 import no.nav.hjelpemidler.delbestilling.delbestilling.anmodning.AnmodningService
 import no.nav.hjelpemidler.delbestilling.devtools.DevTools
+import no.nav.hjelpemidler.delbestilling.infrastructure.defaultHttpClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.email.Email
 import no.nav.hjelpemidler.delbestilling.infrastructure.email.GraphClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.epostoutbox.EpostOutboxDispatcher
@@ -53,8 +55,9 @@ import no.nav.hjelpemidler.delbestilling.ordrestatus.DelbestillingStatusService
 import no.nav.hjelpemidler.delbestilling.rapportering.JobbScheduler
 import no.nav.hjelpemidler.delbestilling.rapportering.AggregertAnmodningsRapport
 import no.nav.hjelpemidler.delbestilling.rapportering.Rapportering
+import no.nav.hjelpemidler.http.openid.IdentityProvider
 import no.nav.hjelpemidler.http.openid.TexasClient
-import no.nav.tms.token.support.tokendings.exchange.TokendingsServiceBuilder
+import no.nav.hjelpemidler.http.openid.TokenSetProvider
 import java.time.Clock
 import java.time.LocalDateTime
 import java.util.concurrent.Executors
@@ -67,7 +70,7 @@ class AppContext {
     // Coroutine og scheduling
     private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val scheduler = Executors.newSingleThreadScheduledExecutor()
-    private val erLeder = ErLeder(ElectorClient(), LocalHost())
+    private val erLeder = ErLeder(ElectorClient(defaultHttpClient()), LocalHost())
     private val clock = Clock.systemDefaultZone()
     private val jobbScheduler = JobbScheduler(scheduler, erLeder, clock)
 
@@ -78,20 +81,21 @@ class AppContext {
 
     // Infrastructure
     private val texasClient = TexasClient(CIO.create())
-    val email = Email(GraphClient(texasClient))
+    private fun entraIdAppToken(scope: String): TokenSetProvider = { texasClient.token(IdentityProvider.ENTRA_ID, scope) }
+    val email = Email(GraphClient(defaultHttpClient(tokenSetProvider = entraIdAppToken("https://graph.microsoft.com/.default"))))
     val slack = Slack(transactional, backgroundScope)
-    private val grunndata = Grunndata(GrunndataClient())
+    private val grunndata = Grunndata(GrunndataClient(defaultHttpClient()))
     private val kafka = Kafka()
-    private val geografioppslag = Geografioppslag(OppslagClient())
+    private val geografioppslag = Geografioppslag(OppslagClient(defaultHttpClient()))
     private val metrics = Metrics(kafka)
-    private val norg = Norg(NorgClient())
+    private val norg = Norg(NorgClient(defaultHttpClient()))
     private val finnLagerenhet = FinnLagerenhet(norg, slack)
-    private val oebs = Oebs(OebsApiProxyClient(texasClient), finnLagerenhet)
+    private val oebs = Oebs(OebsApiProxyClient(defaultHttpClient(tokenSetProvider = entraIdAppToken(AppConfig.OEBS_API_SCOPE))), finnLagerenhet)
     private val outboxDispatcher = OutboxDispatcher(transactional, kafka, slack, clock)
     private val epostOutboxDispatcher = EpostOutboxDispatcher(transactional, email, slack)
-    private val pdl = Pdl(PdlClient(texasClient))
-    private val rollerClient = RollerClient(TokendingsServiceBuilder.buildTokendingsService())
-    private val godkjenningskursClient = GodkjenningskursClient(texasClient)
+    private val pdl = Pdl(PdlClient(defaultHttpClient(tokenSetProvider = entraIdAppToken(AppConfig.PDL_API_SCOPE))))
+    private val rollerClient = RollerClient(defaultHttpClient(tokenSetProvider = texasClient.tokenX(AppConfig.ROLLER_API_SCOPE)))
+    private val godkjenningskursClient = GodkjenningskursClient(defaultHttpClient(tokenSetProvider = texasClient.tokenX(AppConfig.GODKJENNINGSKURS_API_SCOPE)))
 
 
     // Eksponert for custom plugin

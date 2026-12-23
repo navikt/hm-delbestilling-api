@@ -13,13 +13,12 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import no.nav.hjelpemidler.delbestilling.config.AppConfig
-import no.nav.hjelpemidler.delbestilling.infrastructure.defaultHttpClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.navCorrelationId
 import no.nav.hjelpemidler.hjelpemidlerdigitalSoknadapi.tjenester.norg.ArbeidsfordelingEnhet
 import java.util.concurrent.TimeUnit
 
 class NorgClient(
-    private val client: HttpClient = defaultHttpClient(),
+    private val client: HttpClient,
     private val baseUrl: String = AppConfig.NORG_API_URL,
 ) : NorgClientInterface {
 

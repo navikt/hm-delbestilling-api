@@ -9,16 +9,11 @@ import io.ktor.client.request.setBody
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.nav.hjelpemidler.delbestilling.config.AppConfig
-import no.nav.hjelpemidler.delbestilling.infrastructure.defaultHttpClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.navCorrelationId
-import no.nav.hjelpemidler.http.openid.IdentityProvider
-import no.nav.hjelpemidler.http.openid.TexasClient
 
 
 class PdlClient(
-    private val texasClient: TexasClient,
-    private val apiScope: String = AppConfig.PDL_API_SCOPE,
-    private val client: HttpClient = defaultHttpClient(tokenSetProvider = { texasClient.token(IdentityProvider.ENTRA_ID, apiScope) }),
+    private val client: HttpClient,
     private val baseUrl: String = AppConfig.PDL_GRAPHQL_URL,
 ) : PdlClientInterface {
 

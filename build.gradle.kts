@@ -48,7 +48,6 @@ dependencies {
     implementation(libs.bundles.logging.runtime)
 
     // TokenX + AzureAD
-    implementation(libs.tokendings.exchange)
     implementation(libs.tokenx.validation)
     implementation(libs.tokenx.validation.mock)
     implementation(libs.azure.validation)
