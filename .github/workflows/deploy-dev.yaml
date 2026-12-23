@@ -9,7 +9,7 @@ on:
       - "CODEOWNERS"
     branches:
       - main
-      - rydding-delbestillingservice
+      - verifiser_batterikurs
 
 jobs:
   build:

@@ -9,6 +9,9 @@ import no.nav.hjelpemidler.delbestilling.testdata.delLinje
 import no.nav.hjelpemidler.delbestilling.testdata.delbestilling
 import no.nav.hjelpemidler.delbestilling.testdata.delbestillingRequest
 import org.junit.jupiter.api.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -18,6 +21,15 @@ internal class ValidationTest {
     fun `skal returnere feilmelding når delbestilling mangler deler`() {
         val feilmeldinger = validateDelbestillingRequest(delbestillingRequest(deler = emptyList()))
         assertEquals("Delbestillingen må inneholde minst én dellinje", feilmeldinger.first())
+    }
+
+    @Test
+    fun `skal validere hmsnr for deler`() {
+        assertEquals(emptyList(), validateDeler(listOf(delLinje(hmsnr = "123456"))))
+        assertEquals(
+            listOf("Hmsnr skal kun bestå av tall"),
+            validateDeler(listOf(delLinje(hmsnr = "12345\""))),
+        )
     }
 
     @Test
@@ -209,14 +221,15 @@ internal class ValidationTest {
     }
 
     @Test
-    fun `skal returnere feilmelding når bestiller mangler opplæring på batteri`() {
+    fun `skal returnere feilmelding når bestiller mangler opplæring på batteri før nyttår`() {
+        val førNyttår = klokke("2026-12-31T22:59:59Z")
         val requestMedOpplæring = delbestillingRequest(
             deler = listOf(
                 delLinje(antall = 1, kategori = "Batteri")
             ),
             harOpplæringPåBatteri = true
         )
-        assertEquals(0, validateDelbestillingRequest(requestMedOpplæring).size)
+        assertEquals(0, validateDelbestillingRequest(requestMedOpplæring, førNyttår).size)
 
         val requestUtenOpplæring = delbestillingRequest(
             deler = listOf(
@@ -226,9 +239,20 @@ internal class ValidationTest {
         )
         assertEquals(
             "Tekniker må bekrefte opplæring i bytting av batteriene",
-            validateDelbestillingRequest(requestUtenOpplæring).first()
+            validateDelbestillingRequest(requestUtenOpplæring, førNyttår).first()
         )
     }
+
+    @Test
+    fun `krever ikke bekreftet opplæring på batteri fra nyttår norsk tid`() {
+        val requestUtenOpplæring = delbestillingRequest(
+            deler = listOf(delLinje(antall = 1, kategori = "Batteri")),
+            harOpplæringPåBatteri = false,
+        )
+        assertEquals(emptyList(), validateDelbestillingRequest(requestUtenOpplæring, klokke("2026-12-31T23:00:00Z")))
+    }
+
+    private fun klokke(tidspunkt: String): Clock = Clock.fixed(Instant.parse(tidspunkt), ZoneOffset.UTC)
 }
 
 private fun ukjentDel(

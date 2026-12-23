@@ -5,12 +5,14 @@ import io.ktor.client.engine.cio.CIO
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import no.nav.hjelpemidler.delbestilling.common.Hmsnr
 import no.nav.hjelpemidler.delbestilling.common.Lager
 import no.nav.hjelpemidler.delbestilling.config.isProd
 import no.nav.hjelpemidler.delbestilling.infrastructure.persistence.transaction.Transactional
 import no.nav.hjelpemidler.delbestilling.oppslag.Del
 import no.nav.hjelpemidler.http.slack.slack
 import no.nav.hjelpemidler.http.slack.slackIconEmoji
+import java.util.UUID
 
 private val log = KotlinLogging.logger { }
 
@@ -132,6 +134,11 @@ class Slack(
                 separator = "\n"
             )
         }```"
+    )
+
+    fun varsleOmUgyldigeDeler(delbestillingId: UUID, hmsnrs: Set<Hmsnr>) = sendSafely(
+        emoji = "rotating_light",
+        message = "Delbestilling `$delbestillingId` ble avvist fordi den inneholder HMS-nr som ikke er kjente deler (ukjent eller hjelpemiddel): $hmsnrs. Kan tyde på at forespørselen er manipulert. Sjekk loggene."
     )
 
     fun varsleOmUkjentEnhet(kommunenummer: String, enhetsnummer: String) = sendSafely(

@@ -25,10 +25,15 @@ fun Route.delbestillingApiAuthenticated(
     post("/delbestilling") {
         try {
             val request = call.receive<DelbestillingRequest>()
-            val delbestillerFnr = call.tokenXUser().ident
+            val delbestiller = call.tokenXUser()
             val delbestillerRolle = call.attributes[delbestillerRolleKey]
 
-            val resultat = delbestillingService.opprettDelbestilling(request, delbestillerFnr, delbestillerRolle)
+            val resultat = delbestillingService.opprettDelbestilling(
+                request,
+                delbestiller.ident,
+                delbestillerRolle,
+                delbestiller.tokenString,
+            )
 
             log.info { "opprettDelbestilling resultat: saksnummer=${resultat.saksnummer}, feil=${resultat.feil}" }
 
@@ -39,8 +44,10 @@ fun Route.delbestillingApiAuthenticated(
                 DelbestillingFeil.BESTILLE_TIL_SEG_SELV -> HttpStatusCode.Forbidden
                 DelbestillingFeil.ULIK_GEOGRAFISK_TILKNYTNING -> HttpStatusCode.Forbidden
                 DelbestillingFeil.ULIK_ADRESSE_PDL_OEBS -> HttpStatusCode.Forbidden
-                DelbestillingFeil.FOR_MANGE_BESTILLINGER_SISTE_24_TIMER -> HttpStatusCode.Forbidden
+                DelbestillingFeil.FOR_MANGE_BESTILLINGER_SISTE_24_TIMER,
+                DelbestillingFeil.MANGLER_BATTERIKURS -> HttpStatusCode.Forbidden
                 DelbestillingFeil.LAGERENHET_IKKE_FUNNET -> HttpStatusCode.NotFound
+                DelbestillingFeil.UGYLDIG_DEL -> HttpStatusCode.BadRequest
                 null -> HttpStatusCode.Created
             }
 

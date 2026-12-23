@@ -6,10 +6,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import no.nav.hjelpemidler.delbestilling.config.DatabaseConfig
+import no.nav.hjelpemidler.delbestilling.delbestilling.Batterikurskontroll
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingRegler
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingService
 import no.nav.hjelpemidler.delbestilling.delbestilling.DelbestillingTilgang
 import no.nav.hjelpemidler.delbestilling.delbestilling.EngangsjobbService
+import no.nav.hjelpemidler.delbestilling.delbestilling.FinnBestilteDeler
 import no.nav.hjelpemidler.delbestilling.delbestilling.republisering.RepubliseringService
 import no.nav.hjelpemidler.delbestilling.rapportering.klargjorte.KlargjorteDelbestillingerService
 import no.nav.hjelpemidler.delbestilling.delbestilling.anmodning.AnmodningService
@@ -19,6 +21,7 @@ import no.nav.hjelpemidler.delbestilling.infrastructure.email.GraphClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.epostoutbox.EpostOutboxDispatcher
 import no.nav.hjelpemidler.delbestilling.infrastructure.geografi.Geografioppslag
 import no.nav.hjelpemidler.delbestilling.infrastructure.geografi.OppslagClient
+import no.nav.hjelpemidler.delbestilling.infrastructure.godkjenningskurs.GodkjenningskursClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.Grunndata
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.GrunndataClient
 import no.nav.hjelpemidler.delbestilling.infrastructure.kafka.Kafka
@@ -88,6 +91,7 @@ class AppContext {
     private val epostOutboxDispatcher = EpostOutboxDispatcher(transactional, email, slack)
     private val pdl = Pdl(PdlClient(texasClient))
     private val rollerClient = RollerClient(TokendingsServiceBuilder.buildTokendingsService())
+    private val godkjenningskursClient = GodkjenningskursClient(texasClient)
 
 
     // Eksponert for custom plugin
@@ -97,6 +101,8 @@ class AppContext {
     private val piloterService = PiloterService()
     private val finnHjelpemiddel = FinnHjelpemiddel(grunndata, metrics)
     private val finnDel = FinnDel(grunndata)
+    private val finnBestilteDeler = FinnBestilteDeler(grunndata, slack)
+    private val batterikurskontroll = Batterikurskontroll(godkjenningskursClient, clock)
     private val finnDelerTilHjelpemiddel = FinnDelerTilHjelpemiddel(grunndata, slack, metrics)
     private val berikMedLagerstatus = BerikMedLagerstatus(oebs, metrics)
     private val berikMedDagerSidenForrigeBatteribestilling =
@@ -107,7 +113,7 @@ class AppContext {
     private val delbestillingRegler = DelbestillingRegler.forMiljø()
     private val delbestillingTilgang = DelbestillingTilgang(pdl, oebs, delbestillingRegler)
     val delbestillingService =
-        DelbestillingService(transactional, pdl, oebs, geografioppslag, metrics, slack, anmodningService, delbestillingRegler, delbestillingTilgang)
+        DelbestillingService(transactional, pdl, oebs, geografioppslag, metrics, slack, anmodningService, delbestillingRegler, delbestillingTilgang, finnBestilteDeler, batterikurskontroll)
     val oppslagService = OppslagService(
         delbestillingTilgang,
         oebs,

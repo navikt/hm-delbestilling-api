@@ -81,6 +81,8 @@ class DelbestillingStatusServiceTest {
         val oebsOrdrenummer = "8725414"
         val hmsnrDel1 = "111111"
         val hmsnrDel2 = "222222"
+        grunndataClient.leggTilDel(hmsnrDel1)
+        grunndataClient.leggTilDel(hmsnrDel2)
 
         val saksnummer = opprettDelbestillingMedDeler(hmsnrDel1, hmsnrDel2).saksnummer!!
 

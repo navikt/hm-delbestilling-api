@@ -1,5 +1,12 @@
 # hm-delbestilling-api
 
+## Validering av delbestillinger
+
+- HMS-nr for delene i bestillingen slås opp i grunndata og den manuelle listen. HMS-nr som er ukjente eller er et hjelpemiddel, avvises med `UGYLDIG_DEL` og varsles på Slack.
+- Fra 1. januar 2027 kreves batterikurs (kurs-ID 9 i `hm-godkjenningskurs`) hvis klienten, grunndata eller den manuelle listen sier at en del er et batteri.
+- Inneholder bestillingen ukjente deler (oppgitt manuelt med HMS-nr eller lev.art.nr.), går hele bestillingen til manuell saksbehandling. De kjente delene valideres som over, mens de ukjente delene ikke slås opp. Saksbehandler må sjekke om de er batterier og om kurset er registrert.
+- Er grunndata eller `hm-godkjenningskurs` nede, feiler innsendingen.
+
 ## Testing i dev
 
 ### Kalle endepunkt manuelt

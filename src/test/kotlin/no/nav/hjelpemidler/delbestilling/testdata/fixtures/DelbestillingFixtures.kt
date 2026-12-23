@@ -53,12 +53,15 @@ suspend fun TestContext.gittDelbestilling(
     }
 }
 
+const val TOKEN_BESTILLER = "token-bestiller"
+
 suspend fun TestContext.opprettDelbestilling(
     request: DelbestillingRequest = delbestillingRequest(),
     fnrBestiller: String = FNR_BESTILLER,
-    rolle: Delbestiller = delbestillerRolle()
+    rolle: Delbestiller = delbestillerRolle(),
+    token: String = TOKEN_BESTILLER,
 ): DelbestillingResultat {
-    return delbestillingService.opprettDelbestilling(request, fnrBestiller, rolle)
+    return delbestillingService.opprettDelbestilling(request, fnrBestiller, rolle, token)
         .also { flushOutbox() }
 }
 
