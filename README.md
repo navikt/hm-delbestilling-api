@@ -1,12 +1,11 @@
 # hm-delbestilling-api
 
-## Krav til batterikurs
+## Validering av delbestillinger
 
-Fra 1. januar 2027 (norsk tid) sjekker API-et om teknikeren har registrert batterikurs (kurs-ID 9) fra `GET /formidler` i `hm-godkjenningskurs` når bestillingen inneholder en del med kategori `Batteri`. Kategorien fra klienten stoles ikke på alene: API-et slår opp alle bestilte deler i grunndata og den manuelle listen, og krever kurs hvis én av kildene sier at delen er et batteri. Deler vi ikke kan identifisere, kan fortsatt gå til manuell behandling. Hvis delen er et batteri, sjekker saksbehandler at kurset er registrert.
-
-Bestillinger med HMS-nr som ikke finnes i grunndata eller den manuelle listen, eller som er et hjelpemiddel og ikke en del, avvises med `UGYLDIG_DEL` og varsles på Slack. Er grunndata eller `hm-godkjenningskurs` nede, feiler innsendingen.
-
-Deploy `hm-godkjenningskurs` med den nye tilgangsregelen før `hm-delbestilling-api`.
+- HMS-nr for delene i bestillingen slås opp i grunndata og den manuelle listen. HMS-nr som er ukjente eller er et hjelpemiddel, avvises med `UGYLDIG_DEL` og varsles på Slack.
+- Fra 1. januar 2027 kreves batterikurs (kurs-ID 9 i `hm-godkjenningskurs`) hvis klienten, grunndata eller den manuelle listen sier at en del er et batteri.
+- Inneholder bestillingen ukjente deler (oppgitt manuelt med HMS-nr eller lev.art.nr.), går hele bestillingen til manuell saksbehandling. De kjente delene valideres som over, mens de ukjente delene ikke slås opp. Saksbehandler må sjekke om de er batterier og om kurset er registrert.
+- Er grunndata eller `hm-godkjenningskurs` nede, feiler innsendingen.
 
 ## Testing i dev
 
