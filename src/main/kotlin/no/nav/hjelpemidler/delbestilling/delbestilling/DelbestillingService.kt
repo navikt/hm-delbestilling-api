@@ -171,7 +171,7 @@ class DelbestillingService(
             val nyDelbestillingSak = delbestillingRepository.hentDelbestilling(saksnummer)
                 ?: throw RuntimeException("Klarte ikke hente ut delbestillingsak for saksnummer $saksnummer")
 
-            val epost = ManuellDelbestillingEpost(delbestilling, saksnummer, bestillerNavn)
+            val epost = ManuellDelbestillingEpost(delbestilling, saksnummer, batterikurskontroll.kursKreves(), bestillerNavn)
             epostOutboxDao.leggTil(
                 innsending.lagerEnhet.epostForManuellDelbestilling(),
                 MANUELL_DELBESTILLING_EPOST_EMNE,

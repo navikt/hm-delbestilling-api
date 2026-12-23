@@ -7,7 +7,8 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
 
-// TODO: Fjernes etter 2027-01-01 sammen med validateOpplæringBatteri, da kreves kurset alltid.
+// TODO: Fjernes etter 2027-01-01 sammen med validateOpplæringBatteri, kursKreves() og batterikursKreves i
+//  ManuellDelbestillingEpost, da kreves kurset alltid.
 private val KURSPLIKT_FRA = LocalDate.of(2027, 1, 1)
 private val NORSK_TIDSSONE = ZoneId.of("Europe/Oslo")
 
@@ -18,9 +19,11 @@ class Batterikurskontroll(
     private val godkjenningskurs: GodkjenningskursClientInterface,
     private val klokke: Clock,
 ) {
+    fun kursKreves(): Boolean = batterikursKreves(klokke)
+
     // Bestillingen krever kurs hvis enten klienten, grunndata eller den manuelle listen sier at en del er et batteri.
     suspend fun manglerBatterikurs(delbestilling: Delbestilling, bestilteDeler: List<Del>, token: String): Boolean {
-        if (!batterikursKreves(klokke)) return false
+        if (!kursKreves()) return false
         val harBatteri = delbestilling.harBatteri() || bestilteDeler.any { it.erBatteri() }
         return harBatteri && !godkjenningskurs.harBatterikurs(token)
     }

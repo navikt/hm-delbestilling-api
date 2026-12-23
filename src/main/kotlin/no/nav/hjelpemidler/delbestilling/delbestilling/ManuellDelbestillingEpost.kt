@@ -8,6 +8,8 @@ const val MANUELL_DELBESTILLING_EPOST_EMNE = "Delbestilling til manuell behandli
 data class ManuellDelbestillingEpost(
     val delbestilling: Delbestilling,
     val saksnummer: Long,
+    // TODO: Fjernes etter 2027-01-01 sammen med KURSPLIKT_FRA, da vises kurskontrollen alltid.
+    val batterikursKreves: Boolean,
     val bestillerNavn: String? = null,
 ) {
     fun tilHtml(): String {
@@ -34,6 +36,10 @@ data class ManuellDelbestillingEpost(
             )
         }
 
+        val batterikursKontroll = if (batterikursKreves) {
+            "<li>Hvis det bestilles batteri, sjekk også at teknikeren har registrert gjennomført batterikurs.</li>"
+        } else ""
+
         val levering = when (delbestilling.levering) {
             Levering.TIL_XK_LAGER -> "Til XK-lager"
             Levering.TIL_SERVICE_OPPDRAG -> "Brukes i serviceoppdrag"
@@ -57,7 +63,7 @@ data class ManuellDelbestillingEpost(
                     <li>Hvis det er tilbehør, sjekk om det finnes et vedtak på tilbehøret. Hvis det ikke finnes et vedtak, må det søkes om tilbehøret.</li>
                     <li>Sjekk at delen eller tilbehøret passer til hjelpemiddelet.</li>
                     <li>Hvis det bestilles batteri, sjekk om hjelpemiddelet er innenfor garantitiden, eller om batteriet er byttet de siste 12 månedene.</li>
-                    <li>Hvis det bestilles batteri fra og med 1. januar 2027, sjekk også at teknikeren har registrert gjennomført batterikurs.</li>
+                    $batterikursKontroll
                 </ul>
                 <p>Når du har gjennomført kontrollene og avklart eventuelle uklarheter med innsender, må du opprette ordren manuelt i OeBS.</p>
 
