@@ -15,7 +15,7 @@ import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.alleDe
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.alleHjelpemiddelMedIdEllerSeriesIdQuery
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.compatibleWithQuery
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.hmsArtNrQuery
-import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.hmsArtNrerQuery
+import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.hmsArtNrTermsQuery
 import no.nav.hjelpemidler.delbestilling.infrastructure.grunndata.queries.levArtNrQuery
 import no.nav.hjelpemidler.delbestilling.infrastructure.navCorrelationId
 import java.util.UUID
@@ -43,7 +43,7 @@ class GrunndataClient(
     }
 
     override suspend fun hentProdukter(hmsnrs: Set<Hmsnr>): ProduktResponse {
-        return executeQuery(hmsArtNrerQuery(hmsnrs))
+        return executeQuery(hmsArtNrTermsQuery(hmsnrs))
     }
 
     override suspend fun hentProdukterMedLevArtNr(levArtNr: String, leverandørId: UUID): ProduktResponse {
