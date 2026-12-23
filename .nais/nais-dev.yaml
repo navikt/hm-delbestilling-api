@@ -42,6 +42,7 @@ spec:
   ingresses:
     - https://hjelpemidler.ekstern.dev.nav.no/api/oppslag-ekstern-dev-deler
     - https://hjelpemidler.ekstern.dev.nav.no/api/oppslag-ekstern-dev-hjelpemiddel
+    - https://hjelpemidler.ekstern.dev.nav.no/api/oppslag-ekstern-dev-del
   accessPolicy:
     inbound:
       rules:
