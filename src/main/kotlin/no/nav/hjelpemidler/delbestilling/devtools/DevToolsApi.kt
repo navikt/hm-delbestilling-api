@@ -1,5 +1,6 @@
 package no.nav.hjelpemidler.delbestilling.devtools
 
+import io.ktor.server.auth.authenticate
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -14,6 +15,7 @@ import no.nav.hjelpemidler.delbestilling.oppslag.OppslagFeilResponse
 import no.nav.hjelpemidler.delbestilling.oppslag.OppslagResultUtenDeler
 import no.nav.hjelpemidler.delbestilling.oppslag.respondDelOppslag
 import no.nav.hjelpemidler.delbestilling.rapportering.klargjorte.KlargjorteDelbestillingerService
+import no.nav.tms.token.support.azure.validation.AzureAuthenticator
 
 
 fun Route.devtoolsApi(
@@ -51,21 +53,23 @@ fun Route.devtoolsApi(
         call.respondDelOppslag(devTools.slåOppDel(request))
     }
 
-    post("/rapporter-deler-uten-dekning") {
-        call.respond(delbestillingService.rapporterDelerTilAnmodning())
-    }
+    authenticate(AzureAuthenticator.name) {
+        post("/rapporter-deler-uten-dekning") {
+            call.respond(delbestillingService.rapporterDelerTilAnmodning())
+        }
 
-    post("/rapporter-klargjorte-delbestillinger") {
-        call.respond(klargjorteDelbestillingerService.rapporterKlargjorteDelbestillinger(30))
-    }
+        post("/rapporter-klargjorte-delbestillinger") {
+            call.respond(klargjorteDelbestillingerService.rapporterKlargjorteDelbestillinger(30))
+        }
 
-    delete("/rapporter-deler-uten-dekning") {
-        call.respond(devTools.markerDelerSomIkkeBehandlet())
-    }
+        delete("/rapporter-deler-uten-dekning") {
+            call.respond(devTools.markerDelerSomIkkeBehandlet())
+        }
 
-    post("/test-email") {
-        devTools.sendTestMail()
-        call.respond("OK")
+        post("/test-email") {
+            devTools.sendTestMail()
+            call.respond("OK")
+        }
     }
 }
 
