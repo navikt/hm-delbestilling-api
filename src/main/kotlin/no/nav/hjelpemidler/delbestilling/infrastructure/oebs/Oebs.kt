@@ -45,11 +45,6 @@ class Oebs(
         return client.hentBrukerpassinfo(fnr).brukerpass
     }
 
-    suspend fun hentUtlånPåArtnr(artnr: String): List<UtlånMedSerienr> {
-        log.info { "Henter utlån for $artnr" }
-        return client.hentUtlånPåArtnr(artnr)
-    }
-
     // TODO endre all bruk til å bruke slik som hentLagerstatusForKommunenummerAsMap
     suspend fun hentLagerstatusForKommunenummer(kommunenummer: String, hmsnrs: List<String>): List<Lagerstatus> {
         log.info { "Henter lagerstatus for kommunenummer $kommunenummer for hmsnrs $hmsnrs" }

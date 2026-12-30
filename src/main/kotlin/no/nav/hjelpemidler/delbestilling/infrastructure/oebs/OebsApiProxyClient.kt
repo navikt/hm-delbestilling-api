@@ -3,6 +3,7 @@ package no.nav.hjelpemidler.delbestilling.infrastructure.oebs
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.http.HttpMethod
@@ -20,7 +21,10 @@ private val log = KotlinLogging.logger {}
 class OebsApiProxyClient(
     private val texasClient: TexasClient,
     private val apiScope: String = AppConfig.OEBS_API_SCOPE,
-    private val client: HttpClient = defaultHttpClient(tokenSetProvider = { texasClient.token(IdentityProvider.ENTRA_ID, apiScope) }),
+    private val client: HttpClient = defaultHttpClient(
+        tokenSetProvider = { texasClient.token(IdentityProvider.ENTRA_ID, apiScope) },
+        logLevel = LogLevel.INFO, // OeBS har ekte persondata også i dev, så body skal ikke logges
+    ),
     private val baseUrl: String = AppConfig.OEBS_API_URL,
 ) : OebsApiProxy {
 
@@ -53,9 +57,6 @@ class OebsApiProxyClient(
 
     override suspend fun hentUtlånPåArtnrOgBrukernr(artnr: String, brukernr: String): UtlånResponse =
         post("$baseUrl/utlanBrukernrArtnr", UtlånPåArtnrOgBrukernrRequest(artnr, brukernr))
-
-    override suspend fun hentUtlånPåArtnr(artnr: String): List<UtlånMedSerienr> =
-        post("$baseUrl/utlanArtnr", artnr)
 
     override suspend fun hentPersoninfo(fnr: String): List<OebsPersoninfo> =
         post("$baseUrl/getLeveringsaddresse", fnr)

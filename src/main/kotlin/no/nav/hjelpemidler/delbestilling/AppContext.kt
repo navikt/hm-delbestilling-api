@@ -166,6 +166,6 @@ class AppContext {
         scheduler.awaitTermination(10, TimeUnit.SECONDS)
     }
 
-    fun devtools() = DevTools(transactional, oebs, pdl, finnDelerTilHjelpemiddel, email, oppslagService)
+    fun devtools() = DevTools(transactional, finnDelerTilHjelpemiddel, email, oppslagService)
 
 }

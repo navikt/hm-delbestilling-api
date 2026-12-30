@@ -2,6 +2,7 @@ package no.nav.hjelpemidler.delbestilling.infrastructure.pdl
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.request.header
 import io.ktor.client.request.headers
 import io.ktor.client.request.post
@@ -18,7 +19,10 @@ import no.nav.hjelpemidler.http.openid.TexasClient
 class PdlClient(
     private val texasClient: TexasClient,
     private val apiScope: String = AppConfig.PDL_API_SCOPE,
-    private val client: HttpClient = defaultHttpClient(tokenSetProvider = { texasClient.token(IdentityProvider.ENTRA_ID, apiScope) }),
+    private val client: HttpClient = defaultHttpClient(
+        tokenSetProvider = { texasClient.token(IdentityProvider.ENTRA_ID, apiScope) },
+        logLevel = LogLevel.INFO, // Requestene har fnr fra OeBS, som har ekte persondata også i dev
+    ),
     private val baseUrl: String = AppConfig.PDL_GRAPHQL_URL,
 ) : PdlClientInterface {
 

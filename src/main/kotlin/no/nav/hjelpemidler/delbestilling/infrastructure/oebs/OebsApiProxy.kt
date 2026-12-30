@@ -7,8 +7,6 @@ interface OebsApiProxy {
 
     suspend fun hentUtlånPåArtnrOgBrukernr(artnr: String, brukernr: String): UtlånResponse
 
-    suspend fun hentUtlånPåArtnr(artnr: String): List<UtlånMedSerienr>
-
     suspend fun hentPersoninfo(fnr: String): List<OebsPersoninfo>
 
     suspend fun hentBrukerpassinfo(fnr: String): Brukerpass

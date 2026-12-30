@@ -51,10 +51,6 @@ fun Route.devtoolsApi(
         call.respondDelOppslag(devTools.slåOppDel(request))
     }
 
-    get("/finnGyldigTestbruker") {
-        call.respond(devTools.finnTestpersonMedTestbartUtlån())
-    }
-
     post("/rapporter-deler-uten-dekning") {
         call.respond(delbestillingService.rapporterDelerTilAnmodning())
     }

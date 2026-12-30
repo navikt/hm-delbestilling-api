@@ -53,10 +53,6 @@ class OebsApiProxyFake(
         return UtlånResponse(utlånMedBrukernr)
     }
 
-    override suspend fun hentUtlånPåArtnr(artnr: String): List<UtlånMedSerienr> {
-        error("hentUtlånPåArtnr er ikke implementert")
-    }
-
     override suspend fun hentPersoninfo(fnr: String): List<OebsPersoninfo> {
         return personinfo
     }

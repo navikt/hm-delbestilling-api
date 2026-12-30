@@ -25,7 +25,11 @@ const val CORRELATION_ID_KEY = "correlationId"
 fun HttpMessageBuilder.navCorrelationId(): Unit =
     header(CORRELATION_ID_HEADER, MDC.get(CORRELATION_ID_KEY))
 
-fun defaultHttpClient(engine: HttpClientEngine = CIO.create(), tokenSetProvider: TokenSetProvider? = null) =
+fun defaultHttpClient(
+    engine: HttpClientEngine = CIO.create(),
+    tokenSetProvider: TokenSetProvider? = null,
+    logLevel: LogLevel = if (isProd()) LogLevel.INFO else LogLevel.BODY,
+) =
     createHttpClient(engine = engine) {
         expectSuccess = true
 
@@ -39,7 +43,7 @@ fun defaultHttpClient(engine: HttpClientEngine = CIO.create(), tokenSetProvider:
         }
 
         install(Logging) {
-            level = if (isProd()) LogLevel.INFO else LogLevel.BODY
+            level = logLevel
         }
 
         defaultRequest {

@@ -7,8 +7,6 @@ import no.nav.hjelpemidler.delbestilling.config.isDev
 import no.nav.hjelpemidler.delbestilling.delbestilling.anmodning.DelUtenDekningDao
 import no.nav.hjelpemidler.delbestilling.infrastructure.email.ContentType
 import no.nav.hjelpemidler.delbestilling.infrastructure.email.Email
-import no.nav.hjelpemidler.delbestilling.infrastructure.oebs.Oebs
-import no.nav.hjelpemidler.delbestilling.infrastructure.pdl.Pdl
 import no.nav.hjelpemidler.delbestilling.infrastructure.persistence.transaction.Transactional
 import no.nav.hjelpemidler.delbestilling.oppslag.DelOppslagRequest
 import no.nav.hjelpemidler.delbestilling.oppslag.FinnDelResultat
@@ -18,15 +16,12 @@ import no.nav.hjelpemidler.delbestilling.oppslag.Hjelpemiddel
 import no.nav.hjelpemidler.delbestilling.oppslag.OppslagResultUtenDeler
 import no.nav.hjelpemidler.delbestilling.oppslag.OppslagResultat
 import no.nav.hjelpemidler.delbestilling.oppslag.OppslagService
-import no.nav.hjelpemidler.delbestilling.oppslag.legacy.data.hmsnr2Hjm
 
 
 private val log = KotlinLogging.logger { }
 
 class DevTools(
     private val transaction: Transactional,
-    private val oebs: Oebs,
-    private val pdl: Pdl,
     private val finnDelerTilHjelpemiddel: FinnDelerTilHjelpemiddel,
     private val email: Email,
     private val oppslagService: OppslagService,
@@ -34,28 +29,6 @@ class DevTools(
 
     init {
         check(isDev()) { "DevTools skal kun brukes i dev-miljøet" }
-    }
-
-    suspend fun finnTestpersonMedTestbartUtlån(): Map<String, String> {
-        val fnrCache = mutableSetOf<String>()
-        hmsnr2Hjm.keys.forEach { artnr ->
-            log.info { "Leter etter testpersoner med utlån på $artnr" }
-            val utlån = oebs.hentUtlånPåArtnr(artnr)
-            utlån.forEach { (fnr, artnr, serienr, utlånsDato) ->
-                try {
-                    if (fnr !in fnrCache) {
-                        val kommunenr = pdl.hentKommunenummer(fnr)
-                        log.info { "Fant testperson $fnr med utlån på $artnr, $serienr i kommune $kommunenr" }
-                        return mapOf("fnr" to fnr, "artnr" to artnr, "serienr" to serienr, "kommunenr" to kommunenr)
-                    }
-                } catch (e: Exception) {
-                    // Peronen finnes ikke i PDL. Ignorer og let videre.
-                    log.info(e) { "Ignorer PDL feil under scanning etter testperson" }
-                    fnrCache.add(fnr)
-                }
-            }
-        }
-        return mapOf("error" to "Ingen testperson funnet")
     }
 
     suspend fun slåOppHjelpemiddel(hmsnr: Hmsnr): OppslagResultUtenDeler {
