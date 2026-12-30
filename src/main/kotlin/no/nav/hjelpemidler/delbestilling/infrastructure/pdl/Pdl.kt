@@ -9,7 +9,7 @@ class Pdl(private val client: PdlClientInterface) {
     suspend fun hentKommunenummer(fnr: String): String {
         val kommunenummer = try {
             val response = valider(client.hentKommunenummer(fnr))
-            response.data?.hentPerson?.bostedsadresse?.get(0)?.vegadresse?.kommunenummer
+            response.data?.hentPerson?.bostedsadresse?.firstOrNull()?.vegadresse?.kommunenummer
                 ?: throw PdlResponseMissingData("Kommunenummer mangler i PDL-data")
         } catch (e:Exception) {
             log.error(e) { "Klarte ikke å hente kommunenummer" }

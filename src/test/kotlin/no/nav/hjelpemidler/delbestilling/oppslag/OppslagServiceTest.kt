@@ -1,6 +1,9 @@
 package no.nav.hjelpemidler.delbestilling.oppslag
 
 import no.nav.hjelpemidler.delbestilling.infrastructure.oebs.OebsPersoninfo
+import no.nav.hjelpemidler.delbestilling.infrastructure.pdl.PdlHentPerson
+import no.nav.hjelpemidler.delbestilling.infrastructure.pdl.PdlPerson
+import no.nav.hjelpemidler.delbestilling.infrastructure.pdl.PdlPersonResponse
 import no.nav.hjelpemidler.delbestilling.infrastructure.roller.Organisasjon
 import no.nav.hjelpemidler.delbestilling.runWithTestContext
 import no.nav.hjelpemidler.delbestilling.testdata.DEFAULT_HJM_HMSNR
@@ -62,6 +65,13 @@ class OppslagServiceTest {
     @Test
     fun `utlån uten kommunenummer i PDL skal ikke bekreftes`() = runWithTestContext {
         pdlClient.person(FNR_INNBYGGER, kommunenummer = null)
+
+        assertEquals(ikkeFunnet, oppslagService.slåOppDeler(DEFAULT_HJM_HMSNR, null, DEFAULT_HJM_SERIENR, FNR_BESTILLER, rolle))
+    }
+
+    @Test
+    fun `utlån uten bostedsadresse i PDL skal ikke bekreftes`() = runWithTestContext {
+        pdlClient.svar(FNR_INNBYGGER, PdlPersonResponse(data = PdlHentPerson(PdlPerson(bostedsadresse = emptyList()))))
 
         assertEquals(ikkeFunnet, oppslagService.slåOppDeler(DEFAULT_HJM_HMSNR, null, DEFAULT_HJM_SERIENR, FNR_BESTILLER, rolle))
     }
